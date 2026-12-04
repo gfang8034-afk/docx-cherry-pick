@@ -4,6 +4,16 @@
 
 以下记录本项目新发现并处理的问题。
 
+## 2026-12-04：安装副本不应保存业务数据或强制初始化引擎
+
+真正通过dsh plugin add安装后，旧默认数据路径落在pnpm安装副本内部；卸载/升级会让这一路径不稳定。现在使用已核验的Cordis Loader根baseUrl定位当前Profile，将数据置于Profile/data/docx-cherry-pick，显式WORD_CHERRY_PICK_HOME仍可覆盖。开发demo脚本继续显式指定原tmp/word-app，保留已有开发数据。真实tarball安装验证了生成、移除、重装后历史和下载指纹保留；旧开发版本的数据自动迁移尚未实现。
+
+示例初始化改为WORD_CHERRY_PICK_SEED_EXAMPLE=1显式开启。正式安装默认空工作区，不因缺Python导致插件本身无法启动；需要处理文档时仍依赖引擎，这不等于已经打包Python运行时。安装测试故意指定不存在的Python，确认页面启动参数与空状态可读后才进入有引擎的虚构案例验收。
+
+## 2026-12-04：宿主HTTP可访问不等于插件已激活
+
+安装验收第一次看到HTTP 200就调用插件接口，插件尚在初始化，启动参数为空。检查改为等待本插件启动参数出现；卸载场景则等待宿主ready后确认参数消失。真实tarball全链路已通过，不能用刚开始监听的HTTP端口替代插件激活证据。
+
 ## 2026-12-04：DSH plugin的help也可能初始化Profile
 
 本机rc.6执行`plugin --profile <name> --help`会先创建Profile，再把help转给pnpm，并非无副作用的命令帮助。核查时意外创建的空Profile已校验仅含初始三文件后精确移除。后续所有安装/CLI帮助实验先把DSH_HOME设到项目tmp下，避免修改用户正常Profile。当前发布核查未将help输出当成安装成功证据。

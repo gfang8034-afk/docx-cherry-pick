@@ -20,6 +20,8 @@
 
 数据默认在tmp/word-app，可用WORD_CHERRY_PICK_HOME更换目录。旧localStorage模拟记录不混入真实库；不再提供重置全部数据的首页按钮。关闭面板不会取消已提交的本机任务。
 
+上述默认位置属于run-demo开发入口。经DSH命令安装的版本默认使用当前Profile/data/docx-cherry-pick，普通安装为空工作区，不自动加载示例；开发脚本显式开启示例并保留旧目录。安装、移除和重装验收见installation-validation.md。
+
 ## 开发检查
 
 修改preview-template.html后运行`npm.cmd run build:ui`。

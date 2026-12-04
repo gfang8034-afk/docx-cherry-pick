@@ -37,7 +37,7 @@ flowchart TD
   Domain --> Shared[shared OOXML与指纹]
 ```
 
-plugin装配WordService、Workspace与wordTask。core/service不导入DSH、UI、具体engine或具体storage实现；storage不调用worker。Python核心不导入Word COM、DSH、Tkinter或旧GUI。worker负责将Word验证回调注入核心。Word对象只出现在word_com.py。
+plugin装配WordService、Workspace与wordTask，注入webServer和loader。data-directory.mjs使用本机已核验的Loader根ctx.baseUrl确定当前Profile路径。core/service不导入DSH、UI、具体engine或具体storage实现；storage不调用worker。Python核心不导入Word COM、DSH、Tkinter或旧GUI。worker负责将Word验证回调注入核心。Word对象只出现在word_com.py。
 
 shared/contracts验证应用请求、分析响应与已验证结果；shared/docx_io从旧word_patch抽取读取方法，消除间接GUI依赖。原word_patch.py和外部template-update Skill保持未改，不再是插件运行依赖。
 
@@ -50,7 +50,7 @@ shared/contracts验证应用请求、分析响应与已验证结果；shared/doc
 5. 只有已验证且指纹一致的结果可登记为新版本并下载；记录关联planId。完成计划不能原样重放，失败明确标failed。
 6. 取消独立于执行锁，先cancelling再cancelled，超时进入timed_out，不发布迟到结果。重开将遗留running/cancelling标interrupted，不自动续跑。确认新Word PID后绑定专属Job，worker退出回收已绑定进程；归属确认前的启动挂死仍无法安全回收。见[任务生命周期](task-lifecycle.md)。
 
-当前存储为本地文件与JSON，默认tmp/word-app，支持旧schema 1追加plans和Diff指纹的兼容读取，历史记录保留。产品内操作由WordService串行；开发CLI仍可独立验证底层引擎。
+当前存储为本地文件与JSON。安装版默认位于当前Profile/data/docx-cherry-pick，避免业务数据进入插件包或pnpm store；WORD_CHERRY_PICK_HOME可显式覆盖。开发demo脚本继续指定旧tmp/word-app并开启虚构示例，保留已有开发数据。普通安装默认空工作区，不自动启动Python；示例仅在WORD_CHERRY_PICK_SEED_EXAMPLE=1时导入。旧开发目录自动迁移尚未完成。支持旧schema 1兼容读取，产品操作由WordService串行。
 
 ## 尚未完整实现
 
