@@ -1,3 +1,5 @@
 * text=auto eol=lf
 *.docx -text
 *.png -text
+# Preserve the reference HTML byte-for-byte, including its original CRLF.
+src/ui/preview-template.html -text
