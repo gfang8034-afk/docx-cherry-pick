@@ -1,0 +1,16 @@
+tmp/
+__pycache__/
+*.py[cod]
+node_modules/
+.venv/
+.env
+.env.*
+!.env.example
+*.log
+*.tgz
+*.zip
+~$*
+.DS_Store
+# Export copies of the canonical synthetic fixtures (regenerate locally).
+examples/设备采购_cherry-pick案例/
+examples/环境设备采购_真实场景案例_v2/

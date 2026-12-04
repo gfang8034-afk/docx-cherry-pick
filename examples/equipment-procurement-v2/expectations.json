@@ -1,0 +1,197 @@
+{
+  "status": "test_expectations_not_implementation_claims",
+  "cases": [
+    {
+      "id": "R01",
+      "location": "2.1 文件份数",
+      "base": "三份",
+      "theirs": "两份",
+      "decision": "adopt",
+      "expected": "仅副本数变化"
+    },
+    {
+      "id": "R02",
+      "location": "2.2 交货周期",
+      "base": "60日",
+      "theirs": "75日",
+      "decision": "skip",
+      "expected": "H保留60日"
+    },
+    {
+      "id": "R03",
+      "location": "2.3 保证金",
+      "base": "1万元",
+      "theirs": "2万元",
+      "decision": "conflict",
+      "expected": "H免收；保留免收及H独立备注，等待裁决"
+    },
+    {
+      "id": "R04",
+      "location": "2.4 联合体",
+      "base": "不接受",
+      "theirs": "接受",
+      "decision": "adopt",
+      "expected": "两个文字方框成组更新"
+    },
+    {
+      "id": "R05",
+      "location": "3.2 采样间隔",
+      "base": "10秒",
+      "theirs": "5秒",
+      "decision": "adopt",
+      "expected": "保留相邻0.01℃的加粗和间隔的下划线"
+    },
+    {
+      "id": "R06",
+      "location": "3.2 安全条件",
+      "base": "无断电恢复新段",
+      "theirs": "新增断电提示条款",
+      "decision": "adopt",
+      "expected": "新增完整段落，不覆盖既有报警条款"
+    },
+    {
+      "id": "R07",
+      "location": "4.1 通信接口",
+      "base": "Ethernet",
+      "theirs": "Ethernet与USB",
+      "decision": "adopt",
+      "expected": "保留纵向合并，不能改到协议行"
+    },
+    {
+      "id": "R08",
+      "location": "4.1 备份模块",
+      "base": "无",
+      "theirs": "新增一行",
+      "decision": "adopt",
+      "expected": "保留合并和其他行"
+    },
+    {
+      "id": "R09",
+      "location": "4.2 嵌套表格",
+      "base": "采集客户端1.0",
+      "theirs": "采集客户端2.0",
+      "decision": "adopt",
+      "expected": "只改内层指定单元格"
+    },
+    {
+      "id": "R10",
+      "location": "4.2 数据保留",
+      "base": "24个月",
+      "theirs": "36个月",
+      "decision": "already_applied",
+      "expected": "H已有36个月，不重复新增"
+    },
+    {
+      "id": "R11",
+      "location": "5.1 包装",
+      "base": "一次性木箱",
+      "theirs": "可回收周转箱及固定件清点",
+      "decision": "adopt",
+      "expected": "两段间存在未变段落；删除旧段并插入新段"
+    },
+    {
+      "id": "R12",
+      "location": "5.2 培训天数",
+      "base": "2日",
+      "theirs": "3日",
+      "decision": "adopt",
+      "expected": "保留H独立签到与考核要求"
+    },
+    {
+      "id": "R13",
+      "location": "6.2 试运行",
+      "base": "48小时",
+      "theirs": "72小时",
+      "decision": "adopt",
+      "expected": "其他验收文字不动"
+    },
+    {
+      "id": "R14",
+      "location": "6.2 安全联锁强调",
+      "base": "普通文字",
+      "theirs": "加粗下划线",
+      "decision": "adopt",
+      "expected": "纯格式变化；无法处理须明确报告"
+    },
+    {
+      "id": "R15",
+      "location": "7.2 有效期",
+      "base": "90天",
+      "theirs": "120天",
+      "decision": "adopt",
+      "expected": "第一章重复90天保留；按明确业务语境只迁移7.2"
+    },
+    {
+      "id": "R16",
+      "location": "8.2 保修",
+      "base": "12个月",
+      "theirs": "24个月",
+      "decision": "adopt",
+      "expected": "不更改H独立服务响应4小时"
+    },
+    {
+      "id": "R17",
+      "location": "附件一复选框",
+      "base": "未选",
+      "theirs": "已选",
+      "decision": "adopt",
+      "expected": "同时更新w14:checked和可见字形"
+    },
+    {
+      "id": "R18",
+      "location": "附件一下拉",
+      "base": "中文",
+      "theirs": "中英双语",
+      "decision": "adopt",
+      "expected": "保留下拉选项及控件结构"
+    },
+    {
+      "id": "R19",
+      "location": "附件二长表",
+      "base": "24条",
+      "theirs": "新增本地自动备份行",
+      "decision": "adopt",
+      "expected": "后续序号相应顺延，重复表头与签署区保留"
+    },
+    {
+      "id": "R20",
+      "location": "页眉",
+      "base": "普通标题",
+      "theirs": "技术修订稿",
+      "decision": "conflict",
+      "expected": "H为受控母版，未裁决保留H"
+    },
+    {
+      "id": "P02",
+      "location": "H合同格式",
+      "base": "A/B普通付款段",
+      "theirs": "未改",
+      "decision": "preserve",
+      "expected": "保留H蓝色加粗"
+    },
+    {
+      "id": "P03",
+      "location": "H售后",
+      "base": "A/B响应8小时",
+      "theirs": "未改",
+      "decision": "preserve",
+      "expected": "保留H响应4小时"
+    },
+    {
+      "id": "P04",
+      "location": "H新增段",
+      "base": "A/B无资产编号、培训签到、资料目录段",
+      "theirs": "未改",
+      "decision": "preserve",
+      "expected": "保留H所有独立新增段"
+    },
+    {
+      "id": "P05",
+      "location": "编号与域",
+      "base": "自动编号及PAGE字段",
+      "theirs": "未改",
+      "decision": "preserve",
+      "expected": "保留结构；页码按最终内容更新"
+    }
+  ]
+}

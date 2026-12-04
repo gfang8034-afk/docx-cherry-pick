@@ -1,0 +1,26 @@
+[
+  {
+    "file": "A_环境设备采购.docx",
+    "sha256": "c7fc01d7d32d80784603d9c8b8fa716a26e43019d6a0bec654e111a51e0a8cdd",
+    "text_characters": 5319,
+    "tables": 14,
+    "checkboxes": 1,
+    "dropdowns": 1
+  },
+  {
+    "file": "B_环境设备采购.docx",
+    "sha256": "80b92071a6300c234cd3859b70d5373fc957cec0e432ac8b8f0b001b637c4d89",
+    "text_characters": 5431,
+    "tables": 14,
+    "checkboxes": 1,
+    "dropdowns": 1
+  },
+  {
+    "file": "H_环境设备采购.docx",
+    "sha256": "e4598c5531ec02fcac79f3ef3ecbf3eea9bcb319e0037e43ce0f99111a229648",
+    "text_characters": 5464,
+    "tables": 14,
+    "checkboxes": 1,
+    "dropdowns": 1
+  }
+]

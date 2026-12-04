@@ -1,0 +1,66 @@
+# 当前插件架构与实现状态
+
+更新：2026-12-04。架构方向已确认；当前已实现下列模块边界与真实Word闭环，完整产品和发布尚未完成。依据ADR-0001/0002/0004/0005/0006。
+
+## 交付与运行方向
+
+以DSH Bundle交付，通过Profile/Cordis装配。运行于用户本机，不需要远程服务器；当前验证宿主为DSH Web 0.1.0-rc.6。复用宿主已有Web端口，Desktop/file://通信尚未适配。package.json、cordis.patch.yml和plugin入口已存在；npm干净安装和依赖打包未完成。
+
+## 已落地模块
+
+| 层 | 实际代码 | 职责 |
+| --- | --- | --- |
+| plugin | src/plugin/index.js、routes.mjs、seed-example.mjs | Cordis装配、Web适配、示例初始化 |
+| core应用服务 | src/core/service.mjs | 导入/生成Diff/生成计划/执行/发布编排，统一串行边界 |
+| core领域处理 | src/core/cherry_pick.py | Diff、对齐、适用性/冲突、候选生成及保留范围验证 |
+| engine | src/engine/bridge.mjs、word_worker.py、word_com.py、control.py | JSON Lines子进程、超时/停止、父进程监视和Word专属Job生命周期 |
+| shared | src/shared/contracts.mjs、docx_io.py | 运行时数据契约、OOXML读取、指纹和包格式检查 |
+| storage | src/storage/workspace.mjs | 文件快照、完整性、原子元数据、计划与历史持久化 |
+| ui | src/ui/client.js、preview-template.html | 已确认交互，直接承载原HTML预演模板 |
+
+这些是实际文件，不是空目录。Node编排与Python领域/Word适配是当前技术选择，不要求所有模块成为Cordis插件，也不要求全部改成TypeScript。
+
+## 依赖与调用边界
+
+```mermaid
+flowchart TD
+  Host[DSH / Cordis] --> Plugin[plugin 宿主装配]
+  UI[已确认界面] --> Routes[plugin Web适配]
+  Plugin --> Service[core 应用服务]
+  Routes --> Service
+  Service --> Repo[storage 仓库]
+  Service --> Port[注入的 worker 调用接口]
+  Port --> Worker[engine JSON适配]
+  Worker --> Domain[core Python领域处理]
+  Domain --> Verify[注入的 verify 回调]
+  Verify --> Word[engine Word COM适配]
+  Domain --> Shared[shared OOXML与指纹]
+```
+
+plugin装配WordService、Workspace与wordTask。core/service不导入DSH、UI、具体engine或具体storage实现；storage不调用worker。Python核心不导入Word COM、DSH、Tkinter或旧GUI。worker负责将Word验证回调注入核心。Word对象只出现在word_com.py。
+
+shared/contracts验证应用请求、分析响应与已验证结果；shared/docx_io从旧word_patch抽取读取方法，消除间接GUI依赖。原word_patch.py和外部template-update Skill保持未改，不再是插件运行依赖。
+
+## 数据与执行
+
+1. A/B导入为带指纹的本地快照，生成持久Diff及来源证据。
+2. 独立选择Diff与目标H，核心分析后保存ready预演计划：Diff ID/指纹、目标ID/指纹、可采用项和分析范围。
+3. 用户提交planId及采用ID，核心再次校验来源、目标、计划状态和选择资格。没有计划或更换目标不能直接执行。
+4. 计划进入running后调用本机worker；在H副本中构造仅含所选变化的候选，经Word比较、接受修订和输出校验。
+5. 只有已验证且指纹一致的结果可登记为新版本并下载；记录关联planId。完成计划不能原样重放，失败明确标failed。
+6. 取消独立于执行锁，先cancelling再cancelled，超时进入timed_out，不发布迟到结果。重开将遗留running/cancelling标interrupted，不自动续跑。确认新Word PID后绑定专属Job，worker退出回收已绑定进程；归属确认前的启动挂死仍无法安全回收。见[任务生命周期](task-lifecycle.md)。
+
+当前存储为本地文件与JSON，默认tmp/word-app，支持旧schema 1追加plans和Diff指纹的兼容读取，历史记录保留。产品内操作由WordService串行；开发CLI仍可独立验证底层引擎。
+
+## 尚未完整实现
+
+- 全24项案例支持、复杂结构和格式变化迁移、强制冲突裁决与完整依赖图。
+- AI工具注册与可选Skill接入；未来应调用同一WordService，不另建执行逻辑。
+- 草稿勾选保存、用户端取消/进度反馈、完整崩溃恢复；COM启动归属确认前的挂死回收与多版本兼容。
+- Desktop适配、依赖运行时打包、干净机器安装、许可证与发布验证。
+
+skills、.github等目标交付目录按需建设，不以创建空文件充当完成。当前模块化已落地，不等于上述能力已经实现。
+
+## 验证依据
+
+20项Node与9项Python检查覆盖契约/计划/边界、取消超时、Job与父进程退出、非文字变化披露及原有回归。`node scripts/run-plugin-smoke.mjs`真实迁移两项，完成计划拒绝重放；真实取消验证无新增历史、输入不变且专属进程退出。`node scripts/run-support-matrix.mjs`按24项外部预期执行8项真实修改并验证保留范围：14项通过、9项未支持、1项部分验证，输出11页已检查。新Diff的markup/part未支持块经原预演模板展示，旧持久Diff不自动重写。详见support-matrix.md、web-integration.md及engine-prototype.md。
