@@ -1,0 +1,27 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>@@TITLE@@</title>
+<style>
+body{font-family:"Microsoft YaHei",sans-serif;margin:0;background:#f5f5f5}
+.head{position:sticky;top:0;background:#0f172a;color:#fff;padding:12px 16px;z-index:20}
+.head h1{font-size:15px;margin:0 0 6px} .head .s{font-size:12.5px;color:#cbd5e1;margin-bottom:6px}
+table{border-collapse:collapse;width:100%;font-size:12.5px;background:#fff;table-layout:fixed}
+th{position:sticky;top:88px;background:#374151;color:#fff;padding:7px 8px;text-align:left;z-index:10}
+td{padding:8px;vertical-align:top;border-bottom:1px solid #e5e7eb;word-break:break-word}
+td.sec{width:15%;font-weight:600;color:#334155;font-size:12px} td.det{width:85%}
+.cnt{font-size:10px;color:#94a3b8;font-weight:400}
+.ch{margin:5px 0;padding:6px 8px;background:#fafafa;border-left:3px solid #e5e7eb;border-radius:3px}
+.tag{font-size:11px;font-weight:700;padding:1px 6px;border-radius:3px;margin-right:6px}
+.tag.改ref{background:#fee2e2;color:#b91c1c} .tag.采用B{background:#dcfce7;color:#15803d}
+.tag.保留H{background:#fef3c7;color:#b45309} .tag.忽略{background:#f1f5f9;color:#64748b}
+.pos-var{color:#4338ca;font-weight:600;font-size:11px} .pos-txt{color:#334155;font-size:11px} .pos-oth{color:#94a3b8;font-size:11px}
+.diff{margin-top:4px} .diff .a{background:#fef2f2;padding:3px 6px;border-radius:3px;line-height:1.6}
+.diff .b{background:#f0fdf4;padding:3px 6px;border-radius:3px;line-height:1.6}
+.why{font-size:11px;color:#94a3b8;margin-top:3px}
+.del{background:#fecaca;color:#991b1b;text-decoration:line-through} .ins{background:#bbf7d0;color:#166534}
+.cat{border:1px solid #334155;background:#1e293b;color:#cbd5e1;border-radius:14px;padding:3px 10px;margin:3px 5px 0 0;cursor:pointer;font-size:12px}
+.cat b{margin-left:4px;color:#fff} .cat.on{background:#2563eb;border-color:#2563eb;color:#fff}
+</style></head><body>
+<div class="head"><h1>@@TITLE@@</h1>
+<div class="s">@@SUBTITLE@@</div>
+<div class="s">@@FILTERS@@</div></div>
+<table><tr><th>章节</th><th>改动（红删绿增）＋ 位置 ＋ 理由</th></tr>@@ROWS@@</table>
+@@SCRIPT@@</body></html>

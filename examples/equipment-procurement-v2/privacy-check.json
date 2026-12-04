@@ -1,0 +1,32 @@
+{
+  "method": "New synthetic documents; XML/relationships checked and 33 preview pages reviewed. Scoped checks, not a general anonymization guarantee.",
+  "files": [
+    {
+      "file": "A_环境设备采购.docx",
+      "external_relationships": 0,
+      "embedded_attachments": 0,
+      "comments": 0,
+      "tracked_changes": 0,
+      "author": "Synthetic Fixture",
+      "preview_pages": 11
+    },
+    {
+      "file": "B_环境设备采购.docx",
+      "external_relationships": 0,
+      "embedded_attachments": 0,
+      "comments": 0,
+      "tracked_changes": 0,
+      "author": "Synthetic Fixture",
+      "preview_pages": 11
+    },
+    {
+      "file": "H_环境设备采购.docx",
+      "external_relationships": 0,
+      "embedded_attachments": 0,
+      "comments": 0,
+      "tracked_changes": 0,
+      "author": "Synthetic Fixture",
+      "preview_pages": 11
+    }
+  ]
+}

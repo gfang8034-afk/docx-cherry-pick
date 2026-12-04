@@ -1,0 +1,23 @@
+[
+  {
+    "file": "A_设备采购.docx",
+    "sha256": "4867be3e26c680fb455f10c352440496d0307243d71271d371eb9a3d7ab3e5ab",
+    "tables": 4,
+    "checkbox_controls": 1,
+    "numbered_paragraphs": 3
+  },
+  {
+    "file": "B_设备采购.docx",
+    "sha256": "4b83bf2bb174f5b6bcc32d59d8c7d82aeb41c4d1926929e2e9ab31c7d5574124",
+    "tables": 4,
+    "checkbox_controls": 1,
+    "numbered_paragraphs": 4
+  },
+  {
+    "file": "H_设备采购.docx",
+    "sha256": "9a9931d87a8fe2f50b77c4e5919886a3256c502791eddb7d4ad8317e788438d7",
+    "tables": 4,
+    "checkbox_controls": 1,
+    "numbered_paragraphs": 3
+  }
+]

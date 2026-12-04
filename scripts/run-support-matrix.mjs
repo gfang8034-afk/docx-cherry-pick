@@ -1,0 +1,15 @@
+import {mkdir,mkdtemp,readFile,writeFile} from 'node:fs/promises';
+import {resolve,join} from 'node:path';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
+import {wordTask} from '../src/engine/bridge.mjs';
+const exec=promisify(execFile),python=process.env.WORD_PYTHON||'python';
+const parent=resolve('tmp/support-matrix');await mkdir(parent,{recursive:true});
+const folder=await mkdtemp(join(parent,'run-'));
+await exec(python,['-X','utf8','scripts/support_matrix.py','prepare',folder],{windowsHide:true});
+const request=JSON.parse(await readFile(join(folder,'request.json'),'utf8'));
+const result=await wordTask(request);
+await writeFile(join(folder,'execution.json'),JSON.stringify(result,null,2));
+const checked=await exec(python,['-X','utf8','scripts/support_matrix.py','report',folder],{windowsHide:true});
+await writeFile(join(parent,'latest.json'),JSON.stringify({folder,matrix:join(folder,'matrix.json')},null,2));
+console.log(checked.stdout.trim());
