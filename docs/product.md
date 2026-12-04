@@ -6,6 +6,8 @@
 
 个人开源 Word cherry-pick 产品，在 GitHub 维护源码，以本地 DSH 插件形式交付。
 
+2026-12-04明确交付约束：产品是DSH插件，普通用户通过`dsh plugin --profile <name> add <spec>`安装，由DSH加载使用。GitHub仅承载源码/版本与可选Git安装源；clone仓库、手工pip安装、运行开发脚本不能作为正式用户安装流程。已有本机Microsoft Word可作为显式环境要求；插件自身Python运行时/依赖仍需产品化管理并验证。
+
 用户用两份Word版本生成并保存Diff；之后选择已有Diff中的改动，迁移到指定Word版本。Word版本、Diff及应用历史作为持久化对象管理，无需每次重新提供三份文件。依据ADR-0004。
 
 ## 已确认约束
