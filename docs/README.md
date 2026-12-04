@@ -18,6 +18,8 @@ UI阶段已确认后的下一步见 [实施计划](implementation-plan.md)：先
 
 DSH插件命令安装这一交付约束、当前架构对照与市场发布阻塞见[发布差距](release-readiness.md)。
 
+真实DSH tarball/Git来源安装、启动、移除重装及数据保留的证据见[安装验收](installation-validation.md)。
+
 已确认决定与状态见 [决策索引](decisions/README.md)。
 
 首版支持范围、Python/Word 桥接与界面依赖的源码依据及待确认建议见 [template-update 复用评估](template-update-assessment.md)。
