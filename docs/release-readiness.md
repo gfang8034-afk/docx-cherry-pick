@@ -1,0 +1,55 @@
+# DSH插件交付与发布差距
+
+核查日期：2026-12-04。产品定位：DSH Bundle，经Cordis加载；GitHub是源码与版本载体。安装必须走DSH插件命令，不交付独立应用供用户手工启动。依据ADR-0001/0002及用户本日再次明确的约束。
+
+## 架构对照
+
+| 已确认设计 | 当前依据 | 结论 |
+| --- | --- | --- |
+| DSH Bundle + Cordis接入 | package.json的dsh.bundle、cordis.patch.yml、src/plugin/index.js的apply/inject | 已落地，限已验证Web宿主 |
+| 处理在本机，不部署远程服务 | engine/bridge启动本机worker；plugin/routes使用宿主webServer | 已落地 |
+| plugin/core/engine/storage/shared/ui职责分离 | 实际模块和边界测试；architecture.md | 已落地 |
+| Diff与目标Word分离、持久计划和结果 | core/service及storage；真实Word/DSH验证 | 已落地，支持范围受限 |
+| 原HTML预演 | src/ui/preview-template.html及内嵌同步校验 | 已落地 |
+| DSH插件命令安装、升级、卸载后可用 | 当前仅开发链接/overlay与脚本启动证据 | 未验证，不算交付完成 |
+
+核心可独立测试是内部工程边界，不表示产品改为独立应用。Skill可选，不替代DSH Bundle。
+
+## 安装入口与市场含义
+
+官方支持`dsh plugin --profile <name> add <spec>`；spec可为npm包、Git来源、本地包等。Git来源目标命令为：
+
+```powershell
+dsh plugin --profile web add github:gfang8034-afk/docx-cherry-pick
+```
+
+当前未实际验证这条命令能够完成本插件安装与使用，不作为用户可用承诺。验收时应固定经过验证的提交或发布标签，而非漂移的默认分支。JS源码当前可直接加载，没有必须增加构建脚本的理由；若后续打包worker引入安装构建，则需另验pnpm构建许可与离线产物。
+
+DSH官方文档当前描述的是可配置的插件索引/发现机制，并不随宿主附带唯一索引源。社区市场是不同索引维护方。应先交付可安装Bundle，再确定收录目标；不能把GitHub push说成市场上架，也不能承诺任意第三方市场会自动收录。
+
+## 距离可交付还差什么
+
+| 项目 | 当前问题 | 完成判据 |
+| --- | --- | --- |
+| 安装验收（阻塞） | 未经DSH命令从发布来源安装验证 | 隔离DSH_HOME/Profile实际add，配置层出现，DSH启动后可用；更新/禁用/移除验证 |
+| 本机引擎依赖（阻塞） | 依赖PATH上的Python及手工pip；启动还自动导入示例，缺Python会阻断初始化 | 插件管理所需运行时/依赖；检测Word/系统并解释不可用原因，无需用户clone/pip/跑脚本。打包方式待实验，不伪称已选定或已实现 |
+| 数据生命周期（阻塞） | 默认相对插件目录写tmp/word-app，升级/重装可能丢失或遇到只读包 | 使用稳定用户/Profile数据目录，升级保留，卸载数据策略明确并有迁移验证 |
+| 宿主兼容（阻塞） | 仅DSH Web 0.1.0-rc.6；engines.dsh排除0.2；依赖webServer及旧客户端加载方式 | 确定首发DSH版本/平台并实测；仅支持Web就明确标识，Desktop不能未经验证声称支持 |
+| 元数据/索引（收录阻塞） | private=true；名称仍含demo，缺description/repository/homepage/author/license等发布信息 | 官方参考索引生成器能列出版本；补齐展示和来源信息，许可证由作者选定，建立版本/tag；npm路线还需允许公开发布 |
+| 用户可用性与范围 | 取消/阶段查询仅后端、环境异常提示不足；复杂结构未支持 | 暴露必要状态/错误/取消入口，明确首版支持矩阵；无需承诺先支持全部24项才能试验发布，但不能伪称全部支持 |
+| 市场收录 | 尚未选择索引维护方、未提交或验证索引 | 满足选定市场规范并确认实际可见，条目安装指向经验证版本 |
+
+`private:true`不等于不能通过Git安装；它明确阻止npm公开发布，也会被官方参考索引生成器过滤。因此不能只把它改成false就宣布插件已经发布。本文不自动修改兼容范围、包名或许可证以伪造就绪。
+
+## 下一轮工程顺序
+
+1. 在项目tmp内隔离DSH_HOME，用真正DSH命令验证本地tarball及Git来源安装，记录失败原因；不继续依赖开发链接证明安装成功。
+2. 修正数据目录与启动依赖检查，实验插件所需运行时交付方式。
+3. 固定目标宿主版本，完成安装→启动→真实迁移→更新→移除验收。
+4. 整理正式manifest、版本、许可证与用户文档，再提交选定索引。
+
+## 官方依据
+
+- [Bundle打包与安装](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.md)：dsh.bundle与Profile区别、dsh plugin add/remove、Git/npm/tarball安装和构建许可。
+- [插件索引/发现](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/plugin-market.md)：可配置索引源、市场条目与正常安装流程。
+- [参考索引生成器](https://github.com/deepseek-ai/deepseek-harness/blob/master/apps/plugin-market-generator/README.zh.md)：Git/npm来源、private过滤、版本与展示元数据。

@@ -4,6 +4,10 @@
 
 以下记录本项目新发现并处理的问题。
 
+## 2026-12-04：DSH plugin的help也可能初始化Profile
+
+本机rc.6执行`plugin --profile <name> --help`会先创建Profile，再把help转给pnpm，并非无副作用的命令帮助。核查时意外创建的空Profile已校验仅含初始三文件后精确移除。后续所有安装/CLI帮助实验先把DSH_HOME设到项目tmp下，避免修改用户正常Profile。当前发布核查未将help输出当成安装成功证据。
+
 ## 2026-12-04：首次推送前确认Git仓库边界和网络代理
 
 项目原先位于另一个Git仓库内，直接git add可能提交上层业务资料。已在本产品根目录独立初始化Git，并核对show-toplevel指向当前目录；只显式暂存源码、文档、脚本、测试与canonical虚构案例。排除tmp、环境文件、缓存、依赖、ZIP和重复案例导出目录。Windows系统已有代理但Git未自动采用，直连GitHub超时；仅在本仓库.git/config设置现有本机代理，不写全局。隐私检查脚本不内置真实机构或用户名，额外禁词改用本地环境变量。
