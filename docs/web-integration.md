@@ -14,7 +14,7 @@ HTML预演仍直接使用`src/ui/preview-template.html`及原CSS。原固定六�
 
 ## 文件与接口
 
-- 默认数据目录`tmp/word-app/`；`WORD_CHERRY_PICK_HOME`可覆盖。`store.json`保存版本/Diff/历史，`versions/<id>.docx`保存不可变快照，`tasks/`保存Diff来源快照、候选、验证稿、PDF与记录。目录已在项目.gitignore排除。
+- 安装版默认数据目录为当前Profile/data/docx-cherry-pick，开发run-demo显式保留tmp/word-app；WORD_CHERRY_PICK_HOME可覆盖。store.json保存版本/Diff/历史，versions/<id>.docx保存快照，tasks保存来源与验证产物。默认安装不自动导入示例；开发入口显式开启。
 - 页面导入使用浏览器文件选择器，将DOCX传给同机DSH进程；不传云端、不调用模型。当前上限25MB，校验DOCX与已有修订；导入失败不登记版本。
 - `state`读取当前状态；`import`导入；`diff`比较两版；`analyze`对目标分析；`apply`按改动ID与目标指纹执行；`rename`改版本显示名；`download/<历史ID>`下载已验证Word。
 - 前端只提交受管版本/Diff ID，不通过接口传任意磁盘执行路径。操作前校验版本指纹，下载前再次校验结果指纹，防止损坏/变化的结果被冒充已验证文件。

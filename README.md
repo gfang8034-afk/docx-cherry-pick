@@ -2,13 +2,14 @@
 
 把选中的修改带到另一份Word，保留目标文件已有的其他内容。本地运行的Word Cherry-pick实验性DSH插件。
 
-面向用户的交付是**DSH插件安装**，GitHub用于托管源码。以下是待完成验证的Git来源安装目标，不代表当前已可用或已被市场收录：
+面向用户的交付是**DSH插件安装**，GitHub用于托管源码。下面固定提交已在DSH Web 0.1.0-rc.6验证安装、启动、真实Word处理、移除与重装；尚未被市场收录：
 
 ```powershell
-dsh plugin --profile web add github:gfang8034-afk/docx-cherry-pick
+dsh plugin --profile web add github:gfang8034-afk/docx-cherry-pick#42bcfe00e1c50d2ff1e1d08010a3e7ecc43c0be7
+dsh --profile web
 ```
 
-插件安装后应由DSH加载，无需用户clone仓库或另行启动本项目。当前仍是开发态：运行时依赖、安装/升级/卸载和市场索引适配未完成，见[发布差距](docs/release-readiness.md)。以下命令面向开发者。
+插件由DSH加载，无需用户clone仓库或另行启动本项目。当前仍需本机已有Word及Python引擎依赖；运行时打包、跨版本升级和市场索引尚未完成，不是免配置发布版。见[安装验收](docs/installation-validation.md)及[发布差距](docs/release-readiness.md)。以下命令面向开发者。
 
 源码分层：`src/plugin`宿主接入、`src/core`应用与迁移逻辑、`src/engine`本机Word桥接、`src/storage`版本/Diff/历史、`src/ui`交互。设计与决策保存在`docs/`，自动检查在`tests/`，可复现入口在`scripts/`。
 
