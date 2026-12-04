@@ -1,16 +1,17 @@
-import {fileURLToPath} from 'node:url';
 import {Workspace} from '../storage/workspace.mjs';
 import {WordService} from '../core/service.mjs';
 import {wordTask} from '../engine/bridge.mjs';
 import {installRoutes} from './routes.mjs';
 import {seedExamples} from './seed-example.mjs';
+import {dataDirectory} from './data-directory.mjs';
 
 export const name = 'word-cherry-pick-demo';
-export const inject = ['webServer'];
+export const inject = ['webServer','loader'];
 export async function apply(ctx){
-  const repository=new Workspace(process.env.WORD_CHERRY_PICK_HOME||fileURLToPath(new URL('../../tmp/word-app/',import.meta.url)));
+  const repository=new Workspace(dataDirectory(ctx.loader.ctx.baseUrl));
   const workspace=new WordService(repository,{worker:wordTask});
-  await workspace.init();await seedExamples(workspace);
+  await workspace.init();
+  if(process.env.WORD_CHERRY_PICK_SEED_EXAMPLE==='1')await seedExamples(workspace);
   ctx.effect(()=>()=>workspace.close());
   ctx.effect(()=>installRoutes(ctx.webServer,workspace));
 }

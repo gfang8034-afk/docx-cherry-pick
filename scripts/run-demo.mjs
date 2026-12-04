@@ -13,7 +13,7 @@ await writeFile(join(profile,'package.json'),JSON.stringify({name:'word-demo-pro
 const patch=join(home,'demo.patch.yml');
 await writeFile(patch,`- insert:\n    - id: word-cherry-pick-demo\n      name: dsh-word-cherry-pick-demo\n`);
 const cli=process.env.DSH_CLI || join(process.env.USERPROFILE,'.dsh','profiles','node_modules','@deepseek-ai','dsh','lib','bin.js');
-const child=spawn(process.execPath,[cli,'--profile','demo','--patch',patch,'--port','3091'],{stdio:'inherit',windowsHide:true,env:{...process.env,DSH_HOME:home}});
+const child=spawn(process.execPath,[cli,'--profile','demo','--patch',patch,'--port','3091'],{stdio:'inherit',windowsHide:true,env:{...process.env,DSH_HOME:home,WORD_CHERRY_PICK_HOME:process.env.WORD_CHERRY_PICK_HOME||join(root,'tmp','word-app'),WORD_CHERRY_PICK_SEED_EXAMPLE:'1'}});
 child.on('error',e=>{console.error(e.message);process.exitCode=1;});
 child.on('exit',code=>{process.exitCode=code??1;});
 process.on('SIGINT',()=>child.kill('SIGINT'));

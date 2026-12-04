@@ -2,7 +2,7 @@
 
 更新：2026-12-04。UI已获用户认可，当前重点为后端验证与交付范围。
 
-交付校正：用户再次明确只能作为DSH插件安装使用，GitHub不是独立应用交付。当前Bundle/Cordis骨架与内部分层已实现，但DSH命令安装、稳定数据目录、引擎运行时交付、目标宿主兼容及市场索引仍未完成。package.json的private=true会被官方参考索引过滤；不能称为已上架。下一轮先验真实DSH安装链，见release-readiness.md。
+交付校正：只能作为DSH插件安装使用，GitHub是源码载体。本轮真实tarball的dsh plugin add→启动→Word生成/下载→remove→重装→历史再次下载通过，数据已改到Profile/data/docx-cherry-pick，21项Node检查通过。Git来源安装仍待本轮后续验证；引擎运行时交付、目标新版宿主兼容及市场索引仍未完成，private=true仍阻止官方参考索引收录。见release-readiness.md。
 
 源码同步：本产品已建立独立Git仓库，目标为https://github.com/gfang8034-afk/docx-cherry-pick ，主分支main。提交范围为源码、测试、脚本、工程文档和canonical虚构案例；tmp任务数据、凭据、缓存及重复导出包排除。源码同步不代表稳定版本或安装包发布。
 
@@ -18,7 +18,7 @@
 - 浏览器导入真实DOCX，保存不可变快照与指纹；两版生成持久Diff，再单独选择Diff与目标Word。
 - 变化预演直接复用原HTML模板/CSS，展示真实分析及未支持项，按稳定改动ID回传选择。
 - 确认后调用Word生成并验证新文件，保留目标原版；结果登记为新版本，可点击下载真实DOCX。
-- 版本、Diff、历史保存在本地tmp/word-app，替代localStorage与固定六项演示。历史可再次打开下载。
+- 安装版数据保存在Profile/data/docx-cherry-pick；开发demo显式保留tmp/word-app。替代localStorage与固定演示，历史可再次下载。
 - 原template-update Skill与word_patch.py保持未改。读取/指纹方法已提取到shared并沿用比较修订路径，插件运行不再导入旧GUI；未直接调用旧子串匹配Accept循环。
 
 ## 本轮验证证据

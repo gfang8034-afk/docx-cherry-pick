@@ -4,12 +4,35 @@
   "private": true,
   "type": "module",
   "main": "src/plugin/index.js",
-  "exports": {".": "./src/plugin/index.js", "./client": "./src/ui/client.js", "./package.json": "./package.json"},
-  "files": ["src", "!**/__pycache__/**", "examples/equipment-procurement-v2", "cordis.patch.yml"],
-  "engines": {"dsh": ">=0.1.0-rc.6 <0.2.0"},
-  "dsh": {
-    "bundle": {"patch": "./cordis.patch.yml"},
-    "client": {"platform": "web", "immediately": true, "inject": ["@deepseek-ai/dsh-client-ui-sidebar"]}
+  "exports": {
+    ".": "./src/plugin/index.js",
+    "./client": "./src/ui/client.js",
+    "./package.json": "./package.json"
   },
-  "scripts": {"build:ui": "node scripts/build-ui.mjs", "check": "node scripts/build-ui.mjs --check && node --check src/ui/client.js && node --check src/plugin/index.js && node --check src/plugin/routes.mjs && node --check src/storage/workspace.mjs && node --check src/core/service.mjs && node --check src/shared/contracts.mjs && node --check src/engine/bridge.mjs", "test:local": "node --test tests/routes.test.mjs tests/workspace.test.mjs tests/architecture.test.mjs tests/bridge.test.mjs"}
+  "files": [
+    "src",
+    "!**/__pycache__/**",
+    "examples/equipment-procurement-v2",
+    "cordis.patch.yml"
+  ],
+  "engines": {
+    "dsh": ">=0.1.0-rc.6 <0.2.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
+    }
+  },
+  "scripts": {
+    "build:ui": "node scripts/build-ui.mjs",
+    "check": "node scripts/build-ui.mjs --check && node --check src/ui/client.js && node --check src/plugin/index.js && node --check src/plugin/routes.mjs && node --check src/storage/workspace.mjs && node --check src/core/service.mjs && node --check src/shared/contracts.mjs && node --check src/engine/bridge.mjs && node --check src/plugin/data-directory.mjs",
+    "test:local": "node --test tests/routes.test.mjs tests/workspace.test.mjs tests/architecture.test.mjs tests/bridge.test.mjs tests/plugin.test.mjs"
+  }
 }
