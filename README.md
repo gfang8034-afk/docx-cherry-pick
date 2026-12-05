@@ -2,6 +2,8 @@
 
 把选中的修改带到另一份Word，保留目标文件已有的其他内容。本地运行的Word Cherry-pick实验性DSH插件。
 
+**2026-12-05核心迁移说明**：产品已明确以原template-update Skill的Word修订定位与选择性Accept/Reject为核心，按现有UI和架构封装。当前安装代码仍是之前的受限文字替换实现，尚未完成核心切换；以下旧测试与安装结果不代表Skill链已接入。见[架构](docs/architecture.md)与[实施和时序图](docs/skill-integration.md)。
+
 面向用户的交付是**DSH插件安装**，GitHub用于托管源码。下面固定提交已在DSH Web 0.1.0-rc.6验证安装、启动、真实Word处理、移除与重装；尚未被市场收录：
 
 ```powershell

@@ -1,5 +1,36 @@
 # 当前插件架构与实现状态
 
+## 2026-12-05现行目标与迁移边界
+
+用户已明确以原template-update Skill为核心，按既定UI/模块边界封装DSH插件，依据[ADR-0007](decisions/0007-skill-core-plugin-wrapper.md)。原核心为A→B来源变化/预演判定，加Word.CompareDocuments(H,B)修订位置和选择性Accept/Reject。后面的自建候选生成链仅描述当前仍在运行的历史实现，不能作为目标架构或Skill能力完成的依据。
+
+```mermaid
+flowchart TD
+  User[用户] --> UI[已确认DSH界面与原HTML预演]
+  DSH[DSH / Cordis] --> Entry[plugin 装配与宿主接口]
+  UI --> Entry
+  Entry --> App[core 任务与用户决策编排]
+  App --> Store[storage 版本 / Diff / 计划 / 结果]
+  App --> Adapter[engine 包内Skill适配器：待接入]
+  Adapter --> Skill[复用原Skill：来源变化 / 判定 / 修订筛选]
+  Adapter --> Life[独立Word生命周期 / 超时 / 取消]
+  Life --> Word[本机Microsoft Word]
+  Word --> Compare[CompareDocuments H与B]
+  Compare --> Revision[修订比较稿：Revision.Range]
+  Skill --> Decision[来源变化与修订归属及用户选择]
+  Revision --> Decision
+  Decision --> Execute[选择性Accept / Reject并另存]
+  Execute --> Verify[执行覆盖 / H保护 / 结果可用性验证]
+  Verify --> Gate{是否满足发布条件}
+  Gate -->|是| Store
+  Gate -->|否| Failure[保存失败 / 未决，不提供成功下载]
+  Store --> UI
+```
+
+目标中Skill语义和Word执行由engine包内适配，core/service继续做任务编排；不再要求Python领域层绝不能依赖修订执行语义而另写替代算法。现有bridge、control、storage与UI可以保留，但需在新链上重新验证。具体源文件复用、正常/失败时序、稳定性与验证方案见[Skill封装实施说明](skill-integration.md)。图中适配器、修订分组和新验证器均未宣称已实现。
+
+## 下列内容为截至2026-12-04的实际代码
+
 更新：2026-12-04。架构方向已确认；当前已实现下列模块边界与真实Word闭环，完整产品和发布尚未完成。依据ADR-0001/0002/0004/0005/0006。
 
 ## 交付与运行方向

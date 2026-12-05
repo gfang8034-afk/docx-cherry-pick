@@ -2,6 +2,8 @@
 
 本目录保存项目可持续维护的上下文，不替代源码与测试。当前设计、历史决策、实现状态分别维护。
 
+**2026-12-05现行方向**：原template-update Skill是产品核心，按已确认UI/架构封装DSH插件。见[ADR-0007](decisions/0007-skill-core-plugin-wrapper.md)、[Skill封装实施说明](skill-integration.md)及architecture.md顶部架构图。旧候选文字替换链仍在运行，核心切换尚未完成；下列旧测试/安装证据不能视为Skill核心已接入。
+
 已认可的开发顺序及来源见 [插件产品化SOP](productization-sop.md)。
 
 UI阶段已确认后的下一步见 [实施计划](implementation-plan.md)：先验证最小真实Word迁移，再接通当前界面。
