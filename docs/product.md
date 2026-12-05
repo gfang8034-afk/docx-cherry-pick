@@ -4,6 +4,8 @@
 
 ## 目标
 
+2026-12-05核心约束：以用户长期使用的template-update Skill为功能基线，按已确认架构与UI封装DSH插件；迁移主链为Word比较稿中的修订定位与选择性接受/拒绝。不另造段落文字替换引擎代替Skill。安装、版本管理与UI是产品化外层，不能以这些工作的完成代替核心能力接入。依据ADR-0007。
+
 个人开源 Word cherry-pick 产品，在 GitHub 维护源码，以本地 DSH 插件形式交付。
 
 2026-12-04明确交付约束：产品是DSH插件，普通用户通过`dsh plugin --profile <name> add <spec>`安装，由DSH加载使用。GitHub仅承载源码/版本与可选Git安装源；clone仓库、手工pip安装、运行开发脚本不能作为正式用户安装流程。已有本机Microsoft Word可作为显式环境要求；插件自身Python运行时/依赖仍需产品化管理并验证。

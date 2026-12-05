@@ -4,6 +4,10 @@
 
 以下记录本项目新发现并处理的问题。
 
+## 2026-12-05：区分原Skill的修订定位与新插件的受限匹配
+
+重新核查原template-update的SKILL.md、references/ab-merge.md、_cherry_pick.py及_ab_apply_revisions.py：原执行链确实使用Word.CompareDocuments(H,B)产生比较稿，再操作Revision.Range并Accept/Reject，位置对齐由Word承担；变化预演还包含A→H段落对齐。不能把新插件整段原文匹配/单节点修改的限制，说成原Skill没有迁移定位实现，也不能据此断言必须先自建完整OOXML映射引擎。当前插件没有等价接入原执行链，是不同且更保守的路线。原链仍需核查的是A→B所选变化与H→B修订的归属匹配、依赖分组与验证，文本子串筛选不等于可靠逐项映射。尚未决定或实施引擎切换。
+
 ## 2026-12-04：安装副本不应保存业务数据或强制初始化引擎
 
 真正通过dsh plugin add安装后，旧默认数据路径落在pnpm安装副本内部；卸载/升级会让这一路径不稳定。现在使用已核验的Cordis Loader根baseUrl定位当前Profile，将数据置于Profile/data/docx-cherry-pick，显式WORD_CHERRY_PICK_HOME仍可覆盖。开发demo脚本继续显式指定原tmp/word-app，保留已有开发数据。真实tarball安装验证了生成、移除、重装后历史和下载指纹保留；旧开发版本的数据自动迁移尚未实现。
