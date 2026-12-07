@@ -42,6 +42,31 @@ class SkillTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'DIFF_SCHEMA'):
                 skill.analyze(path, 'unused')
 
+    def test_split_pairs_and_partial_replacement_are_blocked(self):
+        self.change.update(before='采集10秒，保留20秒', after='采集5秒，保留15秒')
+        rows=[row(2,0,'10',self.change['after']),row(1,2,'5',self.change['after']),
+              row(2,10,'20',self.change['after']),row(1,12,'15',self.change['after'])]
+        self.assertFalse(self.classify(rows,[self.change['before']])['revisions'])
+
+    def test_row_context_and_revision_ownership_are_required(self):
+        self.change['location']='表格 · 时间'
+        item=skill.classify({'changes':[self.change]},[self.old],self.rows,['[表格] 其他 | '+self.old])[0]
+        self.assertEqual(item['status'],'冲突')
+        self.change['location']='正文'
+        other=dict(self.change,id='other')
+        items=skill.classify({'changes':[self.change,other]},[self.old],self.rows)
+        self.assertTrue(all(x['status']=='冲突' for x in items))
+
+    def test_whitespace_only_change_is_disclosed(self):
+        from docx import Document
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            for name,text in [('a','计时 10 秒'),('b','计时10秒')]:
+                doc=Document();doc.add_paragraph(text);doc.save(root/(name+'.docx'))
+            result=skill.make_diff(root/'a.docx',root/'b.docx',root)
+            self.assertFalse(result['changes'])
+            self.assertTrue(any('规范化' in x['reason'] for x in result['unsupported_blocks']))
+
     def test_fixture_diff_and_tampered_evidence(self):
         with tempfile.TemporaryDirectory() as tmp:
             fixture = ROOT/'examples/equipment-procurement-v2'
@@ -52,13 +77,17 @@ class SkillTests(unittest.TestCase):
             with patch.object(skill, 'with_word') as run:
                 def comparison(action, control):
                     folder = next(Path(tmp).glob('skill-*/preview-*'))
-                    (folder/'comparison.docx').write_bytes(b'test')
+                    __import__('shutil').copyfile(h, folder/'comparison.docx')
+                    __import__('shutil').copyfile(h, folder/'target-word.docx')
                     return []
                 run.side_effect = comparison
                 plan = skill.analyze(diff['diff'], h)
                 proof = plan['proof']
                 folder = Path(diff['diff']).parent/proof['key']
-                for file in ['comparison.docx','evidence.json']:
+                originals = {name:(folder/name).read_bytes() for name in ['target-word.docx','comparison.docx','evidence.json']}
+                for file in originals:
+                    for name, data in originals.items():
+                        (folder/name).write_bytes(data)
                     (folder/file).write_bytes(b'tampered')
                     with self.assertRaisesRegex(ValueError, 'STALE_PLAN'):
                         skill.apply(diff['diff'], h, ['s0-0'], tmp, plan['target_sha256'], proof)

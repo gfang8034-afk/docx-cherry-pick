@@ -1,5 +1,7 @@
 # 当前插件架构与实现状态
 
+2026-12-07 · [P1 第一轮正确性验证](p1-correctness.md)已增加独立目标基线和格式/资源保护。部分复杂修改仍会阻止，详见记录。
+
 ## 2026-12-07 当前执行链
 
 用户已明确以原template-update Skill为核心，按既定UI/模块边界封装DSH插件，依据[ADR-0007](decisions/0007-skill-core-plugin-wrapper.md)。原核心为A→B来源变化/预演判定，加Word.CompareDocuments(H,B)修订位置和选择性Accept/Reject。后面的自建候选生成链仅描述历史测试实现，不能作为目标架构或Skill能力完成的依据。
