@@ -1,6 +1,6 @@
 # 当前状态
 
-P0-S 信息检查已扫描 7 个历史提交、135 个对象及 6 份 DOCX，清理三处文本残留。历史重写待确认，详见 privacy-audit.md。
+P0-S 信息检查已扫描 7 个历史提交、135 个对象及 6 份 DOCX，清理三处文本残留。历史重写已获确认，本轮替换远端并复查，详见 privacy-audit.md。
 
 更新于 2026-12-07。P0 通用修订主链已接入本地 DSH 插件。真实 Word 和 DSH 0.1.0-rc.6 本地包安装测试通过，两个勾选项对应四条正文修订。旧 Diff 需重新生成，旧执行计划禁止复用。当前仅覆盖部分文字变化。详见[本轮证据](skill-integration.md)及[P1、P2 清单](todo.md)。
 
@@ -10,7 +10,7 @@ P0-S 信息检查已扫描 7 个历史提交、135 个对象及 6 份 DOCX，清
 
 2026-12-05现行决定：用户已明确以原template-update Skill为核心，按既定架构/UI封装插件。ADR-0007已接受，取代自建候选生成器作为迁移主线；模块化与管理外层保留。核心迁移代码尚未切换，当前安装版仍运行旧文字替换链，之前支持矩阵/安装验收不等于Skill链验收。下一步按skill-integration.md先建立原Skill基线与修订证据，再接包内适配器及已确认UI。
 
-交付进展：真实tarball与GitHub固定提交42bcfe0均已通过dsh plugin add→启动→Word生成/下载→remove→重装→历史再次下载，Git安装前端资源也确认由安装副本提供。默认数据改到Profile/data/docx-cherry-pick，21项Node检查通过。缺Python时仍可加载插件空状态，但处理文档仍要求已有引擎依赖；运行时打包、新版宿主兼容与市场索引未完成，private=true仍阻止官方参考索引收录。详见installation-validation.md及release-readiness.md。
+交付进展：真实tarball与GitHub固定提交c022f5d均已通过dsh plugin add→启动→Word生成/下载→remove→重装→历史再次下载，Git安装前端资源也确认由安装副本提供。默认数据改到Profile/data/docx-cherry-pick，21项Node检查通过。缺Python时仍可加载插件空状态，但处理文档仍要求已有引擎依赖；运行时打包、新版宿主兼容与市场索引未完成，private=true仍阻止官方参考索引收录。详见installation-validation.md及release-readiness.md。
 
 源码同步：本产品已建立独立Git仓库，目标为https://github.com/gfang8034-afk/docx-cherry-pick ，主分支main。提交范围为源码、测试、脚本、工程文档和canonical虚构案例；tmp任务数据、凭据、缓存及重复导出包排除。源码同步不代表稳定版本或安装包发布。
 

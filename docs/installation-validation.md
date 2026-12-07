@@ -1,11 +1,13 @@
 # DSH命令安装验收
 
+2026-12-07 历史信息清理后，下列历史提交编号已换成重写后的对应编号。原验收记录保留，重写后的 Git 安装来源未重新验收。当前 Skill 版入口见 README。
+
 日期：2026-12-04。验证宿主：Windows、本机DSH Web 0.1.0-rc.6，Word16.0、Python3.12、lxml与pywin32已存在。不是干净机器免依赖验收，不代表市场上架或新版DSH/Desktop兼容。
 
 ## 已验证用户安装入口
 
 ```powershell
-dsh plugin --profile web add github:gfang8034-afk/docx-cherry-pick#42bcfe00e1c50d2ff1e1d08010a3e7ecc43c0be7
+dsh plugin --profile web add github:gfang8034-afk/docx-cherry-pick#c022f5df00bf921a959c14d3d29276fd767e5ac6
 dsh --profile web
 ```
 
@@ -49,7 +51,7 @@ dsh --profile web
 node scripts/run-install-smoke.mjs
 
 # 验证上面的GitHub固定来源
-$env:WORD_INSTALL_SPEC = 'github:gfang8034-afk/docx-cherry-pick#42bcfe00e1c50d2ff1e1d08010a3e7ecc43c0be7'
+$env:WORD_INSTALL_SPEC = 'github:gfang8034-afk/docx-cherry-pick#c022f5df00bf921a959c14d3d29276fd767e5ac6'
 node scripts/run-install-smoke.mjs
 ```
 

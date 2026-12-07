@@ -20,7 +20,7 @@
 官方支持`dsh plugin --profile <name> add <spec>`；spec可为npm包、Git来源、本地包等。Git来源目标命令为：
 
 ```powershell
-dsh plugin --profile web add github:gfang8034-afk/docx-cherry-pick#42bcfe00e1c50d2ff1e1d08010a3e7ecc43c0be7
+dsh plugin --profile web add github:gfang8034-afk/docx-cherry-pick#c022f5df00bf921a959c14d3d29276fd767e5ac6
 ```
 
 该固定来源已通过本机rc.6安装、启动、真实Word执行、下载与移除重装，见installation-validation.md；仍要求本机已有引擎依赖，不代表干净机器免配置。应固定验证提交而非漂移分支。JS可直接加载，没有必须增加构建脚本的理由；后续打包worker若引入安装构建，另验pnpm许可与离线产物。

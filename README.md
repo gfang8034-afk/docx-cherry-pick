@@ -4,10 +4,10 @@
 
 **2026-12-07 · 开发版** 已接入 template-update 通用修订流程。预演使用 Word 比较目标与修订源，确认后按组接受所选修订并拒绝其余修订。旧 Diff 需从已存版本重新生成。当前只开放能完整核对的正文与表格文字修改。见[验证记录](docs/skill-integration.md)和[待办](docs/todo.md)。
 
-面向用户的交付是**DSH插件安装**，GitHub用于托管源码。下面固定提交仅为旧引擎历史记录，未包含当前 Skill 适配器。旧版已在DSH Web 0.1.0-rc.6验证安装、启动、真实Word处理、移除与重装；尚未被市场收录：
+面向用户的交付是 **DSH 插件安装**，GitHub 托管源码。下面为已清理历史的 Skill 开发版。本机 tarball 已通过安装与 Word 处理测试，该 Git 固定提交尚未重新完成安装验收，依赖与发布限制见后文。
 
 ```powershell
-dsh plugin --profile web add github:gfang8034-afk/docx-cherry-pick#42bcfe00e1c50d2ff1e1d08010a3e7ecc43c0be7
+dsh plugin --profile web add github:gfang8034-afk/docx-cherry-pick#254d0fe48cd0106ff7c0583b6df06d54322c64c6
 dsh --profile web
 ```
 
