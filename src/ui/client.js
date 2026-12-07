@@ -32,7 +32,7 @@ window.__ModuleLoader__.load({
       }
       const rows=groups.map(g=>'<tr><td class="sec">'+escapeHtml(g.sec)+'<div class="cnt">'+g.items.length+'处</div></td><td class="det">'+g.items.map(c=>{
         const k=kind(c),editable=c.status==='可应用',[a,b]=inline(c.before,c.after);
-        const why=(c.reason||c.status)+(c.status==='冲突'?'；目标当前：'+c.target+'。本轮保留目标。':'');
+        const why=(c.reason||c.status)+(c.status==='冲突'?(c.target?'；目标当前：'+c.target:'')+'。本轮保留目标。':'');
         return '<div class="ch" data-kind="'+k+'"><span class="tag '+k+'"'+(editable?' role="checkbox" tabindex="0" aria-label="采用 '+escapeHtml(c.section)+'" aria-checked="'+(decisions[c.id]==='adopt')+'" data-id="'+c.id+'" data-keep="'+(c.status==='冲突'?'保留H':'忽略')+'" title="点击切换采用或保留"':'')+'>'+names[k]+'</span> <span class="pos-txt">'+escapeHtml(c.section)+'</span> <div class="diff"><div class="a">'+a+'</div><div class="b">'+b+'</div></div><div class="why">'+escapeHtml(why)+'</div></div>';
       }).join('')+'</td></tr>').join('');
       const filters=['全部','采用B','保留H','忽略','未定位'].map(k=>'<button class="cat" data-k="'+k+'">'+(names[k]||k)+' <b>'+ (k==='全部'?changes.length:changes.filter(c=>kind(c)===k).length)+'</b></button>').join('');

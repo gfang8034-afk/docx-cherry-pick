@@ -12,7 +12,7 @@ const reference=JSON.parse(await readFile(resolve('tmp/plugin-smoke/latest.json'
 let owned;
 const service=new WordService(new Workspace(reference.workspace),{worker:(request,options={})=>wordTask(request,{...options,onProgress:event=>{
   options.onProgress?.(event);
-  if(event.phase==='word_owned'){
+  if(request.op==='apply'&&event.phase==='word_owned'){
     owned=event.pid;
     // Separate control path, as used by the HTTP cancellation endpoint.
     void service.cancel(planId);

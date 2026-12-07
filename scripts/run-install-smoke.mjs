@@ -71,8 +71,12 @@ try{
   const result=await api(session,'apply',{diffId:state.diffs[0].id,targetId:target.id,planId:analysis.planId,targetSha256:analysis.target_sha256,adopt});
   const bytes=await api(session,'download/'+result.id),sha='sha256:'+createHash('sha256').update(bytes).digest('hex');
   state=await api(session,'state');assert.equal(state.versions.find(v=>v.id===result.result).sha256,sha);
-  // The reference fixture output has already been rendered and checked on all 11 pages.
-  assert.equal(sha,'sha256:91119193ba61c8fd67f6a4e7fe0173a2d3e4423d8c15134ba91107187b085d3c');
+  // Word rewrites package metadata on save. Check the downloaded content independently.
+  assert.equal(result.acceptedRevisions,4);
+  assert.equal(result.rejectedRevisions,analysis.revision_count-4);
+  assert.ok(!('proof' in analysis));
+  const download=join(run,'download.docx');await writeFile(download,bytes);
+  await exec(process.env.WORD_PYTHON||'python',['-X','utf8','scripts/check_skill_result.py',download],{cwd:root,windowsHide:true});
   evidence.checks.wordApplyAndDownload=true;evidence.outputSha256=sha;await stop();
   const data=join(profile,'data/docx-cherry-pick'),store=join(data,'store.json');await access(store);
   try{await access(join(installed,'tmp/word-app/store.json'));throw Error('Data leaked into installed package');}catch(error){if(error.code!=='ENOENT')throw error;}

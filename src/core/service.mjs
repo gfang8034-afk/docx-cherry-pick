@@ -73,7 +73,7 @@ export class WordService {
     const result=analysisResult(await this.worker({op:'analyze',diff:d.workerPath,target:this.path(targetId)}));
     if(result.target_sha256!==this.version(targetId).sha256)throw Error('STALE_TARGET: 目标版本变化，请重新导入');
     const plan={id:randomUUID(),diffId,targetId,diffSha256:d.sha256,targetSha256:result.target_sha256,status:'ready',created:new Date().toISOString(),analysis:result};
-    await this.repository.putPlan(plan);return {...result,planId:plan.id};
+    await this.repository.putPlan(plan);const {proof,...visible}=result;return {...visible,planId:plan.id};
   }
   async #executePlan(request,entry){
     const {diffId,targetId,planId,adopt,targetSha256}=applyRequest(request);
@@ -86,13 +86,13 @@ export class WordService {
     checkStopped();await this.readVersion(targetId);checkStopped();
     const running={...plan,status:'running',adopt:[...adopt],started:new Date().toISOString(),finished:undefined,error:undefined,cleanup:undefined,cancelRequested:undefined};await this.repository.putPlan(running);
     try{
-      const response=await this.worker({op:'apply',diff:d.workerPath,target:this.path(targetId),adopt,workspace:this.repository.tasks,target_sha256:targetSha256},{signal:entry.controller.signal,onProgress:event=>{entry.phase=event.phase;}});
+      const response=await this.worker({op:'apply',diff:d.workerPath,target:this.path(targetId),adopt,workspace:this.repository.tasks,target_sha256:targetSha256,proof:plan.analysis.proof},{signal:entry.controller.signal,onProgress:event=>{entry.phase=event.phase;}});
       checkStopped();
       const r=verifiedResult(response,adopt);
       if(r.target_sha256!==targetSha256)throw Error('CONTRACT: 结果目标与执行计划不一致');
       const id=randomUUID(),fileName=target.fileName.replace(/\.docx$/i,'')+'_Cherry-pick.docx';
       const version={id,name:target.name+' · Cherry-pick结果',fileName,sha256:r.output_sha256,note:'真实Word验证 · 部分范围',parent:targetId};
-      const record={id:randomUUID(),planId,diff:d.id,diffName:d.name,target:targetId,targetName:target.name,result:id,resultName:version.name,fileName,items:r.items.filter(c=>adopt.includes(c.id)).map(c=>c.location||c.before.slice(0,50)),outcomes:r.items.map(c=>({id:c.id,section:c.location||'段落 '+(c.base_index+1),target:c.target_text,result:adopt.includes(c.id)?c.after:c.target_text,explanation:adopt.includes(c.id)?'已应用并验证':c.status==='可应用'?'未选择，保留目标':c.status==='已包含'?'已包含，无需重复应用':c.status+'，未应用'})),unsupportedBlocks:r.unsupported_blocks,coverage:r.coverage,time:new Date().toISOString(),status:'verified_partial_scope',wordVersion:r.word_version,adopt};
+      const record={id:randomUUID(),planId,diff:d.id,diffName:d.name,target:targetId,targetName:target.name,result:id,resultName:version.name,fileName,items:r.items.filter(c=>adopt.includes(c.id)).map(c=>c.location||c.before.slice(0,50)),outcomes:r.items.map(c=>({id:c.id,section:c.location||'段落 '+(c.base_index+1),target:c.target_text,result:adopt.includes(c.id)?c.after:c.target_text,explanation:adopt.includes(c.id)?'已应用并验证':c.status==='可应用'?'未选择，保留目标':c.status==='已包含'?'已包含，无需重复应用':c.status+'，未应用'})),unsupportedBlocks:r.unsupported_blocks,coverage:r.coverage,time:new Date().toISOString(),status:'verified_partial_scope',wordVersion:r.word_version,acceptedRevisions:r.accepted_revision_count,rejectedRevisions:r.rejected_revision_count,adopt};
       entry.phase='publishing';
       await this.repository.publish(version,record,r.output,running);return record;
     }catch(e){throw e;}

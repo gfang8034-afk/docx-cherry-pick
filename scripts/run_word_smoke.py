@@ -20,8 +20,8 @@ selected = [c['id'] for c in plan['items'] if '副本三份' in c['before'] and 
 if len(selected) != 1:
     raise RuntimeError('Expected one safely applicable copies change; inspect latest-plan.json')
 worker.write_json(workspace/'analyze-request.json', {'op':'analyze','diff':diff['diff'],'target':str(paths['H'])})
-worker.write_json(workspace/'apply-request.json', {'op':'apply','diff':diff['diff'],'target':str(paths['H']),'adopt':selected,'workspace':str(workspace),'target_sha256':plan['target_sha256']})
-result = worker.apply(diff['diff'], paths['H'], selected, workspace, plan['target_sha256'])
+worker.write_json(workspace/'apply-request.json', {'op':'apply','diff':diff['diff'],'target':str(paths['H']),'adopt':selected,'workspace':str(workspace),'target_sha256':plan['target_sha256'],'proof':plan['proof']})
+result = worker.apply(diff['diff'], paths['H'], selected, workspace, plan['target_sha256'], plan['proof'])
 old = worker.inspect(paths['H'])[3]
 new = worker.inspect(result['output'])[3]
 assert len(old) == len(new)

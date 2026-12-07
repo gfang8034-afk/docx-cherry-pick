@@ -2,12 +2,8 @@
 import time
 from shared.docx_io import inspect
 
-def word_verify(original, candidate, folder, control=None):
-    """Reuse CompareDocuments/accept/save workflow, on a selected-only candidate.
-
-    Never compare the whole incoming document and match revisions by substrings.
-    Only an independent Word instance is created/closed; no EnsureDispatch fallback.
-    """
+def with_word(action, control=None):
+    """Call action only after establishing exclusive process ownership."""
     import pythoncom
     import pywintypes
     from win32com.client import DispatchEx
@@ -69,6 +65,27 @@ def word_verify(original, candidate, folder, control=None):
         word.Visible = False
         word.DisplayAlerts = 0
         word.AutomationSecurity = 3
+        return action(word, retry, control)
+    finally:
+        try:
+            if word is not None and owned:
+                # Cleanup must run even after cancellation; no cancellation checkpoints here.
+                word.Quit(0)
+        finally:
+            if job is not None:
+                job.Close()
+            if process is not None:
+                process.Close()
+            if owned:
+                control.emit('word_released')
+            pythoncom.CoUninitialize()
+
+
+
+
+def word_verify(original, candidate, folder, control=None):
+    """Historical candidate smoke tests only."""
+    def verify(word, retry, control):
         left = retry(lambda: word.Documents.Open(str(original), ReadOnly=True, AddToRecentFiles=False))
         right = retry(lambda: word.Documents.Open(str(candidate), ReadOnly=True, AddToRecentFiles=False))
         control.checkpoint('comparing')
@@ -86,18 +103,4 @@ def word_verify(original, candidate, folder, control=None):
         control.checkpoint('rendering')
         retry(lambda: right.ExportAsFixedFormat(str(folder/'preview.pdf'), 17))
         return {'word_version': word.Version, 'accepted_revision_count': count}
-    finally:
-        try:
-            if word is not None and owned:
-                # Cleanup must run even after cancellation; no cancellation checkpoints here.
-                word.Quit(0)
-        finally:
-            if job is not None:
-                job.Close()
-            if process is not None:
-                process.Close()
-            if owned:
-                control.emit('word_released')
-            pythoncom.CoUninitialize()
-
-
+    return with_word(verify, control)

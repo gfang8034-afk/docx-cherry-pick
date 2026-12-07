@@ -1,4 +1,4 @@
-// Check task control through the running isolated DSH host, without opening Word.
+// Check task control through the running isolated DSH host, using a Word comparison for the preview.
 import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
 const origin='http://127.0.0.1:3091';

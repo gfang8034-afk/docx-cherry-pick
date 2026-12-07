@@ -93,3 +93,10 @@
 ## 2026-12-01：bundled 文档运行时不包含 LibreOffice
 
 render_docx.py 报 soffice.exe not found on PATH；检查本次 runtime 的 native 目录也未找到 soffice.exe。不是仅调整 TEMP 就能解决。此案例改用本机 Word 只读打开并 ExportAsFixedFormat 导出预览，不回写源文件；以 PDF 渲染检查版面，并在交付中说明替代验证方式。bundled Python 同时不含 win32com，使用 PowerShell COM 完成导出。不能声称标准 LibreOffice 渲染成功。
+
+## 2026-12-07 · 修订计数正常仍可能产生错误结果
+
+- 原通用脚本在虚构案例中接受了删除 10，漏掉单字 5。现在以完整前后文字约束相邻修订，禁止拆开采用。独立下载检查覆盖 10 秒改为 5 秒和保证金保留免收。
+- Word 正文 Revisions 不包含页眉中全部修订。正文选中项逆序 Accept，随后 RejectAllRevisions，另用 inspect 扫描各 Word XML 部件，测试还对照目标页眉文字。
+- Word 只读打开的比较稿不能执行拒绝修订。预演封存比较稿，执行校验指纹后只打开可写副本。历史预演指纹不一致时重新预演，不跳过检查。
+- Word 保存会重写元数据，不能用旧引擎输出文件的固定哈希判定本次业务正确性。用独立案例预期验内容，单次下载与重装后仍核对同一结果的哈希。生成物可能包含本机 Office 作者信息，禁止作为公开样例提交。

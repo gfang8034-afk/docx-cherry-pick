@@ -10,7 +10,7 @@ from lxml import etree
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'src'/'engine'))
-import word_worker as worker
+import legacy_worker as worker
 
 
 class WorkerGuards(unittest.TestCase):

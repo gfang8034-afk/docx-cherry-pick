@@ -4,16 +4,9 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from shared.docx_io import inspect, read_doc, digest, W, PART, XML_SPACE
-from core.cherry_pick import make_diff, analyze, load_diff, write_json, replacement, anchor
-from core.cherry_pick import apply as apply_core
-from engine.word_com import word_verify
+from shared.docx_io import inspect, digest
+from engine.skill import make_diff, analyze, apply, write_json
 from engine.control import TaskControl
-
-def apply(diff_path, target, adopt, workspace, target_sha256, control=None):
-    verify = word_verify if control is None else lambda *args: word_verify(*args, control=control)
-    checkpoint = control.checkpoint if control else lambda *args: None
-    return apply_core(diff_path, target, adopt, workspace, target_sha256, verify=verify, checkpoint=checkpoint)
 
 def handle(request):
     control = TaskControl(request.get('control'))
@@ -25,12 +18,12 @@ def handle(request):
     if op == 'diff':
         return make_diff(request['base'], request['revised'], workspace)
     if op == 'analyze':
-        return analyze(request['diff'], request['target'])
+        return analyze(request['diff'], request['target'], control)
     if op == 'inspect':
         doc = inspect(request['target'])
         return {'sha256': digest(Path(request['target'])), 'paragraph_count': len(doc[3])}
     if op == 'apply':
-        return apply(request['diff'], request['target'], request['adopt'], workspace, request['target_sha256'], control)
+        return apply(request['diff'], request['target'], request['adopt'], workspace, request['target_sha256'], request.get('proof'), control)
     raise ValueError('UNKNOWN_OPERATION')
 
 
