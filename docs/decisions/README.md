@@ -10,7 +10,9 @@
 | [0004](0004-managed-diff-workflow.md) | Diff与Cherry-pick分离，管理Word版本、Diff与应用记录 | 已接受 |
 | [0005](0005-web-host-engine-bridge.md) | 经现有DSH Web宿主调用本机worker，本地保存并下载真实Word | 已接受（Web rc.6已验证） |
 | [0006](0006-core-boundaries-and-plans.md) | 实际分离plugin/core/engine/shared/storage，以持久预演计划约束执行 | 已接受（实施） |
-| [0007](0007-skill-core-plugin-wrapper.md) | 以原template-update Skill为核心，复用Word修订定位/选择性接受拒绝，按现有UI架构封装插件 | 已接受，迁移未完成；部分取代0006 |
+| [0007](0007-skill-core-plugin-wrapper.md) | 以原template-update Skill为核心，复用Word修订定位/选择性接受拒绝，按现有UI架构封装插件 | 已接受，通用文字主链已接入；部分取代0006 |
+
+| [0008](0008-complete-revision-groups.md) | 用完整且唯一的 Word 修订组证明来源变化，保护目标独立前后文 | 已接受（工程实施） |
 
 ## 记录规则
 

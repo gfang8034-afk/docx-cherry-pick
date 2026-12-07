@@ -42,11 +42,13 @@ class SkillTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'DIFF_SCHEMA'):
                 skill.analyze(path, 'unused')
 
-    def test_split_pairs_and_partial_replacement_are_blocked(self):
+    def test_split_pairs_are_atomic_and_partial_replacement_is_blocked(self):
         self.change.update(before='采集10秒，保留20秒', after='采集5秒，保留15秒')
         rows=[row(2,0,'10',self.change['after']),row(1,2,'5',self.change['after']),
               row(2,10,'20',self.change['after']),row(1,12,'15',self.change['after'])]
-        self.assertFalse(self.classify(rows,[self.change['before']])['revisions'])
+        self.assertEqual(self.classify(rows,[self.change['before']])['revisions'],[1,2,3,4])
+        for i in range(4):
+            self.assertFalse(self.classify(rows[:i]+rows[i+1:],[self.change['before']])['revisions'])
 
     def test_row_context_and_revision_ownership_are_required(self):
         self.change['location']='表格 · 时间'

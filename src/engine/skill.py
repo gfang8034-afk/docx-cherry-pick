@@ -11,6 +11,7 @@ from zipfile import ZipFile
 from lxml import etree
 from shared.docx_io import digest, inspect, PART
 from engine.word_com import with_word
+from engine.revision_selection import groups, assignments
 from engine.verification import verify_result, package_digest, preserve_control_ids
 
 W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
@@ -118,32 +119,11 @@ def load_diff(path):
     return data
 
 
-def in_adopt(t, pool):
-    # Skill substring rule is candidate evidence only. Allow a single character
-    # ONLY inside a complete, context-checked replacement.
-    return bool(t) and (t == pool or (len(t) >= 2 and (t in pool or pool in t)))
-
-
 def matches(item, rows):
     a, b = item['before'], item['after']
     if not a or not b or guard(a) or guard(b):
         return
-    for i, row in enumerate(rows):
-        if row['type'] != 1 or row['context'] != b:
-            continue
-        added = row['text']
-        if not added or guard(added) or any(c in added for c in '\r\x07'):
-            continue
-        prev = rows[i-1] if i else None
-        paired = prev and prev['type'] == 2 and prev['end'] == row['start']
-        removed = prev['text'] if paired else ''
-        if guard(removed) or any(c in removed for c in '\r\x07'):
-            continue
-        if not (in_adopt(C(added), C(b)) or in_adopt(C(removed), C(a)) or
-                (paired and len(added) == 1 and len(removed) == 1)):
-            continue
-        if b.count(added) == 1 and b.replace(added, removed, 1) == a:
-            yield [i, i+1] if paired else [i+1]
+    yield from assignments(a,b,groups(rows,b,guard))
 
 
 def classify(data, target, rows, target_rows=(), protected=()):
@@ -152,29 +132,34 @@ def classify(data, target, rows, target_rows=(), protected=()):
         a, b = change['before'], change['after']
         found = list(matches(change, rows))
         ids, idx, current = [], None, ''
+        locations = [(i,text) for i,text in enumerate(target) if a and a in text]
+        unique = (len(locations) == 1 and
+                  locations[0][1].find(a, locations[0][1].find(a)+1) < 0)
+        if unique:
+            idx,current = locations[0]
         label = change['location']
         if label.startswith('表格 · '):
             prefix = '[表格] '+label[5:].replace(' / ', ' | ')+' | '
             candidates = [r[len(prefix):].split(' | ')[0] for r in target_rows if r.startswith(prefix)]
-            if len(candidates) == 1:
+            if len(candidates) == 1 and not unique:
                 current = candidates[0]
         if change['unsupported']:
             status, reason = '不支持', change['unsupported']
-        elif a in protected:
+        elif current in protected:
             status, reason = '不支持', '目标含控件，保留目标'
-        elif label.startswith('表格 · ') and current not in (a, b):
+        elif label.startswith('表格 · ') and (len(candidates) != 1 or (unique and candidates[0] != current) or (not unique and candidates[0] != b)):
             status, reason = '冲突', '目标表格行已改动或位置不唯一'
-        elif target.count(a) == 0 and target.count(b) == 1:
+        elif not locations and sum(t.count(b) for t in target) == 1:
             status, reason, current = '已包含', '目标已有修改后文字', b
-        elif target.count(a) != 1 or b in target:
+        elif not unique or any(b in t for t in target):
             status, reason = '冲突', '目标原文已改动或位置不唯一'
         elif len(found) != 1:
-            status, reason, current = '无法定位', '找不到唯一且完整的修订组，保留目标', a
+            status, reason = '无法定位', '找不到唯一且完整的修订组，保留目标'
         else:
-            ids, idx, current = found[0], target.index(a), a
+            ids = found[0]
             status, reason = '可应用', 'Word 修订 '+ ' + '.join(map(str, ids))+'，整组采用或跳过'
         items.append(dict(change, status=status, reason=reason, target_text=current,
-                          target_index=idx, revisions=ids))
+                          target_index=idx, revisions=ids, result_text=current.replace(a,b,1) if ids else current))
     for item in items:
         if item['revisions'] and any(other is not item and
                 (other['target_index'] == item['target_index'] or set(other['revisions']) & set(item['revisions']))
@@ -286,7 +271,8 @@ def apply(diff_path, target, adopt, workspace, target_sha256, proof, control=Non
     final = work/'verified.docx'
     repaired_ids = preserve_control_ids(baseline, output, final)
     output = final
-    validation = verify_result(baseline, output, selected)
+    effective = [dict(item,before=item['target_text'],after=item['result_text']) for item in selected]
+    validation = verify_result(baseline, output, effective)
     write_json(work/'verification.json', dict(validation, restored_control_ids=repaired_ids))
     audit = [dict(row, number=i, item=owners.get(i), action='accept' if i in owners else 'reject')
              for i,row in enumerate(saved['rows'], 1)]

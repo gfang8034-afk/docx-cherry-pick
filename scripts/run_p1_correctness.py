@@ -20,12 +20,14 @@ folder = Path(tempfile.mkdtemp(prefix='run-', dir=ROOT/'tmp/p1')).resolve()
 
 def make(role):
     doc = Document()
-    for value in ['计时10秒', '重复10秒', '重复10秒', '现场10秒', '采集10秒，保留20秒', '只在目标保留的加工']:
+    for value in ['计时10秒', '重复10秒', '重复10秒', '现场10秒', '采集10秒，保留20秒', '只在目标保留的加工','通知10秒']:
         if role == 'B':
             value = {'计时10秒':'计时5秒','重复10秒':'重复5秒', '现场10秒':'现场5秒',
-                     '采集10秒，保留20秒':'采集5秒，保留15秒'}.get(value, value)
+                     '采集10秒，保留20秒':'采集5秒，保留15秒','通知10秒':'通知5秒'}.get(value, value)
         if role == 'H' and value == '现场10秒':
             value += '，项目已独立加工'
+        if role == 'H' and value == '通知10秒':
+            value = '项目独立备注：'+value
         p = doc.add_paragraph()
         # Mixed runs, with H's emphasis also on unchanged text in the same p.
         if value.startswith('计时'):
@@ -53,7 +55,7 @@ hashes={k:digest(v) for k,v in paths.items()}
 diff=make_diff(paths['A'],paths['B'],folder)
 plan=analyze(diff['diff'],paths['H'])
 items=plan['items']
-for text in ['重复10秒','现场10秒','采集10秒，保留20秒']:
+for text in ['重复10秒']:
     changes=[x for x in items if text in x['before']]
     assert changes and all(x['status']!='可应用' for x in changes),text
 chosen=[x['id'] for x in items if x['status']=='可应用']
@@ -63,6 +65,15 @@ assert any(x['id'] in chosen and x['before']=='计时10秒' for x in items)
 result=apply(diff['diff'],paths['H'],chosen,folder,plan['target_sha256'],plan['proof'])
 before=inspect(paths['H']);after=inspect(result['output'])
 expected=list(before[3]);expected[0]='计时5秒'
+expected[4]='采集5秒，保留15秒'
+expected[6]='项目独立备注：通知5秒'
+assert any(x['id'] in chosen and x['before']=='采集10秒，保留20秒' for x in items)
+assert any(x['id'] in chosen and x['before']=='通知10秒' for x in items)
+# A separable suffix may be retained. The unit suite separately checks
+# that a fused deletion is blocked as a whole.
+for item in items:
+    if item['before']=='现场10秒' and item['id'] in chosen:
+        expected[3]='现场5秒，项目已独立加工'
 interface=[x for x in items if x['id'] in chosen and x['before']=='Ethernet']
 if interface:
     expected[expected.index('Ethernet')]='Ethernet与USB'
@@ -79,7 +90,8 @@ replayed=apply(diff['diff'],paths['H'],chosen,folder,plan['target_sha256'],plan[
 assert inspect(replayed['output'])[3]==expected
 assert package_digest(proof/'comparison.docx')==sealed
 report=dict(folder=str(folder),selected=chosen,items=[dict(id=x['id'],before=x['before'],status=x['status']) for x in items],
-            duplicate_blocked=True,independent_edit_blocked=True,split_edit_blocked=True,
+            duplicate_blocked=True,independent_prefix_preserved=True,split_edit_applied=True,
+            independent_suffix_applied=any(x['id'] in chosen and x['before']=='现场10秒' for x in items),
             header_preserved=True,table_structure_preserved=True,mixed_runs_passed=True,
             inputs_unchanged=True,preview_reuse_after_word_operation=True)
 
@@ -91,7 +103,7 @@ hashes={k:digest(v) for k,v in paths.items()}
 diff=make_diff(paths['A'],paths['B'],folder)
 plan=analyze(diff['diff'],paths['H'])
 chosen=[x['id'] for x in plan['items'] if x['status']=='可应用']
-assert len(chosen)==8
+assert len(chosen)==9
 result=apply(diff['diff'],paths['H'],chosen,folder,plan['target_sha256'],plan['proof'])
 old=inspect(paths['H'])[3]
 expected=[]
@@ -102,11 +114,11 @@ replacements=[('正本一份，副本三份','副本三份','副本两份'),
               ('投标有效期为90天。响应函','90天','120天'),
               ('设备整机保修期为最终验收合格之日起12','12个月','24个月')]
 for text in old:
-    value='Ethernet与USB' if text=='Ethernet' else text
+    value={'Ethernet':'Ethernet与USB','□ 接受  ☑ 不接受':'☑ 接受  □ 不接受'}.get(text,text)
     for prefix,a,b in replacements:
         if text.startswith(prefix):value=value.replace(a,b,1)
     expected.append(value)
-assert sum(a!=b for a,b in zip(old,expected))==8
+assert sum(a!=b for a,b in zip(old,expected))==9
 assert inspect(result['output'])[3]==expected
 assert {k:digest(v) for k,v in paths.items()}==hashes
 with ZipFile(paths['H']) as a, ZipFile(result['output']) as b:
@@ -132,8 +144,8 @@ with ZipFile(paths['H']) as a, ZipFile(result['output']) as b:
             assert y.find(W+'id').get(W+'val')==original_id.get(W+'val')
         props=lambda node:[(n.tag,dict(n.attrib)) for n in node.iter() if n.tag!=W+'id']
         assert props(x)==props(y)
-report['procurement']=dict(selected=8,accepted_revisions=result['accepted_revision_count'],
-                           paragraphs=len(expected),changed_paragraphs=8,header_and_fixed_footer_preserved=True,page_field_code_preserved=True,page_cache_accuracy_not_verified=True,
+report['procurement']=dict(selected=9,accepted_revisions=result['accepted_revision_count'],
+                           paragraphs=len(expected),changed_paragraphs=9,header_and_fixed_footer_preserved=True,page_field_code_preserved=True,page_cache_accuracy_not_verified=True,
                            control_ids_preserved=True,inputs_unchanged=True)
 write_json(folder/'report.json',report)
 write_json(ROOT/'tmp/p1/latest.json',report)

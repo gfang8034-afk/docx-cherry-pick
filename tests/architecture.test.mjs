@@ -99,3 +99,18 @@ test('closing the service cancels active execution and refuses new work',async()
   assert.equal(repository.plan(request.planId).status,'cancelled');
   await assert.rejects(service.analyze('diff',request.targetId),/SERVICE_CLOSED/);
 });
+
+test('history records the full target result including independent additions',async()=>{
+  const {repository,service,request,analysis}=await setup();
+  const output=join(repository.tasks,'verified.docx');
+  const {writeFile}=await import('node:fs/promises');
+  await writeFile(output,Buffer.from('engine-result'));
+  service.worker=async()=>({status:'verified_partial_scope',output,
+    output_sha256:await repository.fileHash(output),target_sha256:analysis.target_sha256,
+    word_version:'test',adopt:request.adopt,unsupported_blocks:[],coverage:'test',
+    items:[{id:'one',before:'old',after:'new',target_text:'备注 old',result_text:'备注 new',status:'可应用'}]});
+  const result=await service.apply(request);
+  assert.equal(result.outcomes[0].target,'备注 old');
+  assert.equal(result.outcomes[0].result,'备注 new');
+  assert.equal(repository.state.history[0].outcomes[0].result,'备注 new');
+});
