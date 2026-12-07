@@ -10,7 +10,7 @@ from lxml import etree
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'src'))
 from shared.docx_io import W, inspect
-from engine.verification import verify_result, package_digest, preserve_control_ids
+from engine.verification import verify_result, package_digest, preserve_control_ids, preserve_target_metadata
 
 
 class VerificationTests(unittest.TestCase):
@@ -120,6 +120,20 @@ class VerificationTests(unittest.TestCase):
         self.save()
         with self.assertRaisesRegex(ValueError,'控件状态'):
             preserve_control_ids(self.target,self.path)
+
+    def test_row_autofit_restores_only_widths_in_selected_tables(self):
+        def change_width(root):
+            grid=next(root.iter(W+'tblGrid'))
+            next(grid.iter(W+'gridCol')).set(W+'w','1')
+        self.edit('word/document.xml',change_width)
+        self.save()
+        report=preserve_target_metadata(self.target,self.path,row_tables=[0])
+        self.assertEqual(report['restored_table_grids'],[0])
+        verify_result(self.target,self.path,self.selected)
+        self.edit('word/document.xml',lambda r:etree.SubElement(next(r.iter(W+'tblGrid')),W+'gridCol',{W+'w':'1'}))
+        self.save()
+        with self.assertRaisesRegex(ValueError,'列结构变化'):
+            preserve_target_metadata(self.target,self.path,row_tables=[0])
 
     def test_package_fingerprint_ignores_only_known_packaging(self):
         self.save();first=package_digest(self.path)

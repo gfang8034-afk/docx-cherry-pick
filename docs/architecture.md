@@ -1,5 +1,7 @@
 # 当前插件架构与实现状态
 
+P1 第三轮已接入单个普通段落与表格行增删，采购 v2 的 13 项、23 条修订通过。见 [ADR-0009](decisions/0009-structural-word-revisions.md)和[原 Skill 能力差异](skill-capability-gap.md)。安装入口以项目 README 为准，最新点击验收由使用者执行。
+
 P1 第二轮已接入完整修订组，允许目标段落保留完整来源片段前后的独立内容。采购 v2 的 9 项、19 条修订通过，规则与限制见 [ADR-0008](decisions/0008-complete-revision-groups.md)。
 
 2026-12-07 · [P1 第一轮正确性验证](p1-correctness.md)已增加独立目标基线和格式/资源保护。部分复杂修改仍会阻止，详见记录。

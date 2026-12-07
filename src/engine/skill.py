@@ -12,7 +12,8 @@ from lxml import etree
 from shared.docx_io import digest, inspect, PART
 from engine.word_com import with_word
 from engine.revision_selection import groups, assignments
-from engine.verification import verify_result, package_digest, preserve_control_ids
+from engine.structural import operation, classify_operation, footprint
+from engine.verification import verify_result, package_digest, preserve_target_metadata
 
 W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
 def N(s): return re.sub(r'[\s\r\n\t　\x0b\x0c]+', '', s or '')
@@ -84,12 +85,17 @@ def make_diff(base, revised, workspace):
     controls = {text for doc in (left, right) for node, text in zip(doc[1], doc[3])
                 if node.find('.//{'+W+'}sdt') is not None or any(node.iterancestors('{'+W+'}sdt'))}
     for block, (start, old, new) in enumerate(diff_blocks(a, b)):
+        op = operation(old,new,left,right) if not guard(''.join(old+new)) else None
         for i, (x, y, label, reason) in enumerate(units(old, new)):
+            if op:
+                reason = ''
+                label={'insert_paragraph':'新增段落','delete_paragraph':'删除段落','insert_row':'新增表格行','delete_row':'删除表格行'}[op['kind']]+' · '+op['source_text'][:45]
             if x in controls or y in controls:
                 reason = '控件状态与显示内容需要一起验证，暂不迁移'
             changes.append(dict(id=f's{block}-{i}', block=block, base_index=start+i,
                                 before=x, after=y, location=label or f'来源段落或表格行 {start+i+1}',
-                                chapter='表格' if label else '正文', unsupported=reason))
+                                chapter='表格' if label or (op and op['kind'].endswith('_row')) else '正文', unsupported=reason,
+                                **({'operation':op} if op else {})))
     # Preserve visibility of equal-text markup changes and other parts.
     for i, j, size in difflib.SequenceMatcher(None, left[3], right[3], autojunk=False).get_matching_blocks():
         for k in range(size):
@@ -126,9 +132,12 @@ def matches(item, rows):
     yield from assignments(a,b,groups(rows,b,guard))
 
 
-def classify(data, target, rows, target_rows=(), protected=()):
+def classify(data, target, rows, target_rows=(), protected=(), structural_items=None):
     items = []
     for change in data['changes']:
+        if change.get('operation'):
+            items.append(structural_items[change['id']])
+            continue
         a, b = change['before'], change['after']
         found = list(matches(change, rows))
         ids, idx, current = [], None, ''
@@ -162,16 +171,22 @@ def classify(data, target, rows, target_rows=(), protected=()):
                           target_index=idx, revisions=ids, result_text=current.replace(a,b,1) if ids else current))
     for item in items:
         if item['revisions'] and any(other is not item and
-                (other['target_index'] == item['target_index'] or set(other['revisions']) & set(item['revisions']))
+                ((item['target_index'] is not None and other['target_index'] == item['target_index']) or set(other['revisions']) & set(item['revisions']))
                 for other in items):
             item.update(status='冲突', reason='多项变化指向同一目标或修订')
     return items
 
 
-def plan_items(data, path, doc, rows):
+def plan_items(data, path, doc, rows, sources=None):
     protected = {text for node, text in zip(doc[1], doc[3])
                  if node.find('.//{'+W+'}sdt') is not None or any(node.iterancestors('{'+W+'}sdt'))}
-    return classify(data, doc[3], rows, paras(path), protected)
+    structural = {c['id']:classify_operation(c,doc,rows,*sources) for c in data['changes'] if c.get('operation')}
+    items = classify(data, doc[3], rows, paras(path), protected, structural)
+    for item in items:
+        own = footprint(item,doc)
+        if item['revisions'] and any(other is not item and own & footprint(other,doc) for other in items):
+            item.update(status='冲突',reason='结构修改与其他变化重叠')
+    return items
 
 
 def snapshot(doc, retry):
@@ -191,6 +206,7 @@ def analyze(diff_path, target, control=None):
     target_doc = inspect(h)
     comparison = folder/'comparison.docx'
     normalized = folder/'target-word.docx'
+    source_word = folder/'source-word.docx'
 
     def compare(word, retry, ctl):
         def opened(file):
@@ -201,6 +217,7 @@ def analyze(diff_path, target, control=None):
         # the merge code. Word may normalize style IDs and explicit defaults.
         if inspect(normalized)[3] != target_doc[3] or inspect(normalized)[2] != target_doc[2]:
             raise ValueError('VERIFY_FAILED: Word 打开目标后文字或结构变化')
+        retry(lambda: right.SaveAs2(str(source_word), 16, AddToRecentFiles=False))
         ctl.checkpoint('comparing')
         doc = retry(lambda: word.CompareDocuments(left, right, Destination=2, IgnoreAllComparisonWarnings=True))
         retry(lambda: doc.SaveAs2(str(comparison), 16, AddToRecentFiles=False))
@@ -209,9 +226,9 @@ def analyze(diff_path, target, control=None):
 
     rows = with_word(compare, control)
     evidence = dict(target_sha256=digest(h), diff_sha256=digest(path), comparison_sha256=package_digest(comparison),
-                    verification=1, baseline_sha256=package_digest(normalized), rows=rows)
+                    verification=2, baseline_sha256=package_digest(normalized), source_sha256=package_digest(source_word), rows=rows)
     write_json(folder/'evidence.json', evidence)
-    return dict(target_sha256=digest(h), items=plan_items(data, h, target_doc, rows),
+    return dict(target_sha256=digest(h), items=plan_items(data, h, target_doc, rows, (inspect(path.parent/'base.docx'),inspect(path.parent/'revised.docx'))),
                 unsupported_blocks=data['unsupported_blocks'], coverage=COVERAGE,
                 revision_count=len(rows), proof=dict(key=folder.name, sha256=digest(folder/'evidence.json')))
 
@@ -227,8 +244,11 @@ def apply(diff_path, target, adopt, workspace, target_sha256, proof, control=Non
         raise ValueError('STALE_PLAN: 修订清单已变化')
     saved = json.loads(evidence.read_text('utf8'))
     baseline = folder/'target-word.docx'
-    if saved.get('verification') != 1 or not baseline.exists() or package_digest(baseline) != saved['baseline_sha256']:
+    source_word = folder/'source-word.docx'
+    if saved.get('verification') != 2 or not baseline.exists() or package_digest(baseline) != saved['baseline_sha256']:
         raise ValueError('STALE_PLAN: 缺少目标保护基线，请重新预演')
+    if not source_word.exists() or package_digest(source_word) != saved['source_sha256']:
+        raise ValueError('STALE_PLAN: 来源基线已变化')
     if digest(target) != target_sha256 or target_sha256 != saved['target_sha256'] or digest(path) != saved['diff_sha256']:
         raise ValueError('STALE_PLAN: 目标或来源已变化')
     work = Path(tempfile.mkdtemp(prefix='apply-', dir=workspace)).resolve()
@@ -237,7 +257,7 @@ def apply(diff_path, target, adopt, workspace, target_sha256, proof, control=Non
     if package_digest(copy) != saved['comparison_sha256']:
         raise ValueError('STALE_PLAN: 比较稿已变化')
     original = inspect(target)
-    items = plan_items(data, target, original, saved['rows'])
+    items = plan_items(data, target, original, saved['rows'], (inspect(path.parent/'base.docx'),inspect(path.parent/'revised.docx')))
     selected = [x for x in items if x['id'] in adopt and x['status'] == '可应用']
     if not adopt or len(selected) != len(adopt):
         raise ValueError('INVALID_SELECTION: 所选修订组不可执行')
@@ -269,11 +289,16 @@ def apply(diff_path, target, adopt, workspace, target_sha256, proof, control=Non
 
     version = with_word(execute, control)
     final = work/'verified.docx'
-    repaired_ids = preserve_control_ids(baseline, output, final)
+    baseline_doc=inspect(baseline)
+    body_nodes=[n for n in baseline_doc[0].find('{'+W+'}body') if n.tag!='{'+W+'}sectPr']
+    tables=baseline_doc[0].find('{'+W+'}body').findall('{'+W+'}tbl')
+    row_tables=[tables.index(body_nodes[item['structural_target']['target_body']]) for item in selected
+                if item.get('operation',{}).get('kind','').endswith('_row')]
+    metadata = preserve_target_metadata(baseline, output, final, row_tables)
     output = final
     effective = [dict(item,before=item['target_text'],after=item['result_text']) for item in selected]
-    validation = verify_result(baseline, output, effective)
-    write_json(work/'verification.json', dict(validation, restored_control_ids=repaired_ids))
+    validation = verify_result(baseline, output, effective, source=source_word)
+    write_json(work/'verification.json', dict(validation, **metadata))
     audit = [dict(row, number=i, item=owners.get(i), action='accept' if i in owners else 'reject')
              for i,row in enumerate(saved['rows'], 1)]
     write_json(work/'decisions.json', audit)

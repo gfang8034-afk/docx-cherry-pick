@@ -103,7 +103,7 @@ hashes={k:digest(v) for k,v in paths.items()}
 diff=make_diff(paths['A'],paths['B'],folder)
 plan=analyze(diff['diff'],paths['H'])
 chosen=[x['id'] for x in plan['items'] if x['status']=='可应用']
-assert len(chosen)==9
+assert len(chosen)==13
 result=apply(diff['diff'],paths['H'],chosen,folder,plan['target_sha256'],plan['proof'])
 old=inspect(paths['H'])[3]
 expected=[]
@@ -119,6 +119,13 @@ for text in old:
         if text.startswith(prefix):value=value.replace(a,b,1)
     expected.append(value)
 assert sum(a!=b for a,b in zip(old,expected))==9
+i=next(i for i,t in enumerate(expected) if t.startswith('设备正常工作时不得遮挡安全出口'))
+expected.insert(i+1,'增加技术要求：断电恢复后应先提示操作员核对试验状态，不得直接恢复加热输出。')
+i=expected.index('管理员、操作员和只读用户')
+expected[i+1:i+1]=['备份模块','自动备份','允许配置本地备份目录与保留周期']
+expected.remove('外包装采用一次性木箱，箱体应标明重心、吊点和防倾倒要求。')
+i=next(i for i,t in enumerate(expected) if t.startswith('货物数量、附件与装箱清单不一致'))
+expected.insert(i,'外包装改用可回收周转箱，箱体应标明重心、吊点和防倾倒要求；运输固定件应在安装前拆除并清点。')
 assert inspect(result['output'])[3]==expected
 assert {k:digest(v) for k,v in paths.items()}==hashes
 with ZipFile(paths['H']) as a, ZipFile(result['output']) as b:
@@ -144,7 +151,7 @@ with ZipFile(paths['H']) as a, ZipFile(result['output']) as b:
             assert y.find(W+'id').get(W+'val')==original_id.get(W+'val')
         props=lambda node:[(n.tag,dict(n.attrib)) for n in node.iter() if n.tag!=W+'id']
         assert props(x)==props(y)
-report['procurement']=dict(selected=9,accepted_revisions=result['accepted_revision_count'],
+report['procurement']=dict(selected=13,structural_changes=4,accepted_revisions=result['accepted_revision_count'],
                            paragraphs=len(expected),changed_paragraphs=9,header_and_fixed_footer_preserved=True,page_field_code_preserved=True,page_cache_accuracy_not_verified=True,
                            control_ids_preserved=True,inputs_unchanged=True)
 write_json(folder/'report.json',report)

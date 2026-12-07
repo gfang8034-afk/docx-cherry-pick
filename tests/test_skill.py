@@ -81,12 +81,13 @@ class SkillTests(unittest.TestCase):
                     folder = next(Path(tmp).glob('skill-*/preview-*'))
                     __import__('shutil').copyfile(h, folder/'comparison.docx')
                     __import__('shutil').copyfile(h, folder/'target-word.docx')
+                    __import__('shutil').copyfile(b, folder/'source-word.docx')
                     return []
                 run.side_effect = comparison
                 plan = skill.analyze(diff['diff'], h)
                 proof = plan['proof']
                 folder = Path(diff['diff']).parent/proof['key']
-                originals = {name:(folder/name).read_bytes() for name in ['target-word.docx','comparison.docx','evidence.json']}
+                originals = {name:(folder/name).read_bytes() for name in ['target-word.docx','source-word.docx','comparison.docx','evidence.json']}
                 for file in originals:
                     for name, data in originals.items():
                         (folder/name).write_bytes(data)

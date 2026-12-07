@@ -6,6 +6,7 @@ from pathlib import Path
 from zipfile import ZipFile, BadZipFile
 import os
 import shutil
+import copy
 from lxml import etree
 from shared.docx_io import inspect, W
 
@@ -68,10 +69,11 @@ def characters(paragraph, styles=None):
     return result
 
 
-def preserve_control_ids(target, result, destination=None):
+def preserve_target_metadata(target, result, destination=None, row_tables=()):
     """Word compare/reject can regenerate an untouched control's ID.
     Restore only IDs after proving all other control properties identical.
-    No text, state, binding or layout is repaired by this function.
+    Control state/binding is never repaired. For selected row changes only,
+    existing table grid widths may be restored after proving column topology.
     """
     original, actual = inspect(target), inspect(result)
     left, right = list(original[0].iter(W+'sdtPr')), list(actual[0].iter(W+'sdtPr'))
@@ -88,7 +90,26 @@ def preserve_control_ids(target, result, destination=None):
             bid.attrib.clear()
             bid.attrib.update(aid.attrib)
             changes += 1
-    if changes:
+    grids=[]
+    original_tables=original[0].find(W+'body').findall(W+'tbl')
+    actual_tables=actual[0].find(W+'body').findall(W+'tbl')
+    if row_tables and len(original_tables)!=len(actual_tables):
+        raise ValueError('VERIFY_FAILED: 表格数量变化')
+    for index in sorted(set(row_tables)):
+        a,b=original_tables[index].find(W+'tblGrid'),actual_tables[index].find(W+'tblGrid')
+        if properties(a)!=properties(b):
+            # Row deletion can trigger Word AutoFit. Restore existing column
+            # widths only, after proving grid count and other attributes intact.
+            def without_width(node):
+                value=copy.deepcopy(node)
+                for col in value.findall(W+'gridCol'):
+                    col.attrib.pop(W+'w',None)
+                return properties(value)
+            if a is None or b is None or without_width(a)!=without_width(b):
+                raise ValueError('VERIFY_FAILED: 表格列结构变化')
+            actual_tables[index].replace(b,copy.deepcopy(a))
+            grids.append(index)
+    if changes or grids:
         temp = Path(result).with_suffix('.repair')
         try:
             with ZipFile(result) as src, ZipFile(temp, 'w') as dst:
@@ -100,10 +121,14 @@ def preserve_control_ids(target, result, destination=None):
             temp.unlink(missing_ok=True)
     elif destination:
         shutil.copyfile(result, destination)
-    return changes
+    return dict(restored_control_ids=changes,restored_table_grids=grids)
 
 
-def verify_result(target, result, selected):
+def preserve_control_ids(target,result,destination=None):
+    return preserve_target_metadata(target,result,destination)['restored_control_ids']
+
+
+def verify_result(target, result, selected, source=None):
     """Verify expected text plus target formatting outside changed characters.
 
     Selected changes supply only a target paragraph and source before/after.
@@ -114,7 +139,14 @@ def verify_result(target, result, selected):
             root = etree.fromstring(z.read('word/styles.xml'))
         return {n.get(W+'styleId'): n.find(W+'name').get(W+'val') for n in root.findall(W+'style')}
     ls, rs = style_names(target), style_names(result)
+    selected_count=len(selected)
+    structural_count=sum(bool(item.get('operation')) for item in selected)
     before, after = inspect(target), inspect(result)
+    if any(item.get('operation') for item in selected):
+        if source is None:
+            raise ValueError('VERIFY_FAILED: 缺少新增结构来源')
+        from engine.structural import project
+        before,selected = project(target,source,selected,ls,style_names(source))
     expected = list(before[3])
     for item in selected:
         i = item['target_index']
@@ -210,4 +242,5 @@ def verify_result(target, result, selected):
                         [tuple(sorted(n.attrib.items())) for n in root if n.tag in (W+'footnote',W+'endnote')])
             if story(x, ls) != story(y, rs):
                 raise ValueError('VERIFY_FAILED: 页眉页脚或注释内容变化')
-    return {'paragraphs': len(expected), 'changed_paragraphs': len(selected)}
+    return {'paragraphs': len(expected), 'changed_paragraphs': len(selected) if not structural_count else None,
+            'selected_changes':selected_count,'structural_changes':structural_count}
