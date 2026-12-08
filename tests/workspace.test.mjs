@@ -5,6 +5,8 @@ import {resolve,join} from 'node:path';
 import {Workspace} from '../src/storage/workspace.mjs';
 import {WordService} from '../src/core/service.mjs';
 import {wordTask} from '../src/engine/bridge.mjs';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
 
 const parent=resolve('tmp/workspace-tests');await mkdir(parent,{recursive:true});
 const fixtureRoot=resolve('examples/equipment-procurement-v2');
@@ -12,6 +14,20 @@ const names=await readdir(fixtureRoot);
 const fixture=k=>readFile(join(fixtureRoot,names.find(n=>n.startsWith(k+'_')&&n.endsWith('.docx'))));
 const serviceAt=root=>new WordService(new Workspace(root),{worker:wordTask});
 async function fresh(){const w=serviceAt(await mkdtemp(join(parent,'case-')));await w.init();return w;}
+
+test('Windows index replacement survives a short reader lock without deleting the old index',{skip:process.platform!=='win32'},async()=>{
+  const w=await fresh();
+  const script="import sys,time,win32file,win32con; h=win32file.CreateFile(sys.argv[1],win32con.GENERIC_READ,win32con.FILE_SHARE_READ,None,win32con.OPEN_EXISTING,0,None); print('locked',flush=True); time.sleep(.25); h.Close()";
+  const child=spawn(process.env.WORD_PYTHON||'python',['-c',script,join(w.root,'store.json')],{windowsHide:true,stdio:['ignore','pipe','pipe']});
+  const finished=once(child,'close');
+  try{
+    assert.ok(await Promise.race([once(child.stdout,'data').then(()=>true),finished.then(()=>false)]),'Python file-lock fixture did not start');
+    await w.repository.update(s=>{s.lockTest='saved';});
+    const reopened=serviceAt(w.root);await reopened.init();
+    assert.equal(reopened.state.lockTest,'saved');
+    assert.ok(!(await readdir(w.root)).some(n=>n.endsWith('.next')));
+  }finally{await finished;}
+});
 
 test('failed import records its stage without keeping a successful version or private filename',async()=>{
   const w=await fresh();

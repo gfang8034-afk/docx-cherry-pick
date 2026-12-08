@@ -2,6 +2,34 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {installRoutes} from '../src/plugin/routes.mjs';
+import {Workspace} from '../src/storage/workspace.mjs';
+import {WordService} from '../src/core/service.mjs';
+import {wordTask} from '../src/engine/bridge.mjs';
+import {mkdir,mkdtemp,readFile,readdir} from 'node:fs/promises';
+import {resolve,join} from 'node:path';
+
+test('static desktop frontend can discover and import without injected HTML',async t=>{
+  const root=resolve('tmp/bootstrap-tests');await mkdir(root,{recursive:true});
+  const service=new WordService(new Workspace(await mkdtemp(join(root,'run-'))),{worker:wordTask});await service.init();
+  let route;
+  const server=createServer((req,res)=>route.handler(req,res));
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));
+  const host={port:server.address().port,register:r=>{route=r;return()=>{};},tapIndex:()=>()=>{}};
+  const dispose=installRoutes(host,service);
+  t.after(async()=>{dispose();await service.close();server.closeAllConnections();await new Promise(r=>server.close(r));});
+  const origin='http://127.0.0.1:'+host.port;
+  const boot=await fetch(origin+'/word-cherry-pick/bootstrap',{headers:{'X-Word-Bootstrap':'1'}});
+  assert.equal(boot.status,200);
+  const config=await boot.json(),headers={'X-Word-Token':config.token};
+  const fixtureRoot=resolve('examples/equipment-procurement-v2');
+  const fileName=(await readdir(fixtureRoot)).find(n=>n.startsWith('H_')&&n.endsWith('.docx'));
+  const bytes=await readFile(join(fixtureRoot,fileName));
+  const response=await fetch(origin+config.base+'import',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({fileName,base64:bytes.toString('base64')})});
+  const version=await response.json();assert.equal(response.status,200,version.error);
+  const state=await (await fetch(origin+config.base+'state',{headers})).json();
+  assert.equal(state.versions.length,1);assert.equal(state.versions[0].id,version.id);
+  assert.deepEqual(await service.readVersion(version.id),bytes);
+});
 
 test('local route admission and verified-only downloads',async t=>{
   let route,transform;
@@ -17,6 +45,12 @@ test('local route admission and verified-only downloads',async t=>{
   const dispose=installRoutes(host,workspace);t.after(dispose);
   const config=JSON.parse(transform('<head></head>').match(/window\.__WORD_CHERRY_PICK__=([^;]+);/)[1]);
   const origin='http://127.0.0.1:'+host.port,headers={'X-Word-Token':config.token};
+  assert.equal((await fetch(origin+config.base+'bootstrap')).status,403);
+  assert.equal((await fetch(origin+config.base+'bootstrap',{headers:{'X-Word-Bootstrap':'1',Origin:'https://other.example'}})).status,403);
+  assert.equal((await fetch(origin+config.base+'bootstrap',{headers:{'X-Word-Bootstrap':'1','Sec-Fetch-Site':'cross-site'}})).status,403);
+  const discovered=await fetch(origin+config.base+'bootstrap',{headers:{'X-Word-Bootstrap':'1'}});
+  assert.equal(discovered.status,200);assert.match(discovered.headers.get('cache-control'),/no-store/);
+  assert.deepEqual(await discovered.json(),config);
   assert.equal((await fetch(origin+config.base+'state')).status,403);
   assert.equal((await fetch(origin+config.base+'state',{headers:{...headers,Origin:'https://other.example'}})).status,403);
   assert.equal((await fetch(origin+config.base+'state',{headers})).status,200);

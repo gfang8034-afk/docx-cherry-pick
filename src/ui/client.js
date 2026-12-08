@@ -61,14 +61,26 @@ window.__ModuleLoader__.load({
       const [resultId,setResultId]=React.useState(''),[busy,setBusy]=React.useState('正在载入本地文件…');
       const [error,setError]=React.useState('');
       const [importState,setImportState]=React.useState(null);
-      const mainRef=React.useRef(null),previewRef=React.useRef(null),uploadRef=React.useRef(null);
+      const mainRef=React.useRef(null),previewRef=React.useRef(null),uploadRef=React.useRef(null),connectionRef=React.useRef(null);
       const currentDiff=data.diffs.find(d=>d.id===active)||data.diffs[0];
       const version=id=>data.versions.find(v=>v.id===id);
       const changes=plan?[...plan.items.map(c=>({...c,section:c.location||'段落 '+(c.base_index+1),target:c.target_text})),...plan.unsupported_blocks.map((c,i)=>({id:'unsupported-'+i,section:c.part|| (c.base_range[0]===c.base_range[1]?'来源新增（基准段落 '+c.base_range[0]+' 之后）':'基准段落 '+(c.base_range[0]+1)+'—'+c.base_range[1]),chapter:c.kind==='part'?'非正文部件（未支持）':c.kind==='markup'?'结构或格式变化（未支持）':'结构变化（未支持）',before:'',after:'',status:'不支持',reason:c.reason}))]:[];
       const selected=changes.filter(c=>decisions[c.id]==='adopt'&&c.status==='可应用');
+      async function connection(){
+        if(!connectionRef.current){
+          connectionRef.current=(async()=>{
+            const response=await fetch('/word-cherry-pick/bootstrap',{headers:{'X-Word-Bootstrap':'1'},cache:'no-store'});
+            if(!response.ok)throw Object.assign(Error('插件后端连接失败（HTTP '+response.status+'），请检查当前 Profile 中的插件是否已启用。'),{code:'CONNECTION_BOOTSTRAP',stage:'connect_backend'});
+            const config=await response.json();
+            if(config.base!=='/word-cherry-pick/'||typeof config.token!=='string'||!/^[a-f0-9]{64}$/.test(config.token))
+              throw Object.assign(Error('插件后端返回了无效连接参数。'),{code:'CONNECTION_CONFIG',stage:'connect_backend'});
+            return config;
+          })().catch(e=>{connectionRef.current=null;e.code??='CONNECTION_TRANSPORT';e.stage??='connect_backend';throw e;});
+        }
+        return connectionRef.current;
+      }
       async function api(path,body){
-        const config=window.__WORD_CHERRY_PICK__;
-        if(!config)throw Error('本地接口尚未连接，请刷新当前 DSH 页面。');
+        const config=await connection();
         const response=await fetch(config.base+path,{method:body?'POST':'GET',headers:{'X-Word-Token':config.token,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store'});
         let result;try{result=await response.json();}catch{throw Error('本地接口返回了无法识别的响应（HTTP '+response.status+'），请检查插件是否已重新加载。');}
         if(!response.ok)throw Object.assign(Error(result.error||'本地处理失败'),{code:result.code,stage:result.stage,requestId:result.requestId});return result;
@@ -134,7 +146,7 @@ window.__ModuleLoader__.load({
         });
       };
       const download=r=>run('正在准备 Word 下载…',async()=>{
-        const config=window.__WORD_CHERRY_PICK__;
+        const config=await connection();
         const response=await fetch(config.base+'download/'+encodeURIComponent(r.id),{headers:{'X-Word-Token':config.token},cache:'no-store'});
         if(!response.ok)throw Error((await response.json()).error||'下载失败');
         const url=URL.createObjectURL(await response.blob()),link=document.createElement('a');link.href=url;link.download=r.fileName;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);

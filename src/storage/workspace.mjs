@@ -19,7 +19,16 @@ export class Workspace {
     for(const d of this.state.diffs){if(!d.sha256){d.sha256=await this.fileHash(d.workerPath);migrated=true;}}
     if(migrated)await this.save();
   }
-  async save(){const p=join(this.root,'store.json');await writeFile(p+'.next',JSON.stringify(this.state,null,2));await rename(p+'.next',p);}
+  async save(){
+    const p=join(this.root,'store.json'),next=p+'.'+randomUUID()+'.next';
+    try{
+      await writeFile(next,JSON.stringify(this.state,null,2),{flag:'wx'});
+      for(let attempt=0;;attempt++){
+        try{await rename(next,p);break;}
+        catch(e){if(!['EPERM','EACCES','EBUSY'].includes(e.code)||attempt===7)throw e;await new Promise(r=>setTimeout(r,20*2**attempt));}
+      }
+    }finally{await unlink(next).catch(()=>{});}
+  }
   update(change){const operation=this.writes.then(async()=>{const before=structuredClone(this.state);try{change(this.state);await this.save();}catch(e){this.state=before;throw e;}});this.writes=operation.catch(()=>{});return operation;}
   snapshot(){const {plans,...state}=structuredClone(this.state);state.diffs=state.diffs.map(({workerPath,...d})=>d);return state;}
   version(id){const v=this.state.versions.find(v=>v.id===id);if(!v)throw Error('目标或来源版本不存在');return v;}

@@ -1,5 +1,7 @@
 # 工程上下文索引
 
+2026-12-08 · 首页与导入连接失败已定位为桌面静态首页未执行 Web HTML 注入，现改为主动发现当前 Host 连接。见 [ADR-0010](decisions/0010-desktop-backend-bootstrap.md)。未改动用户主环境，原用户文件待重放。
+
 2026-12-08 · 文件导入无反馈已补状态和错误追踪，原故障原因仍待复现。文件维护流程及目录见 [文件存储与导入架构](file-storage.md)。
 
 P1 第三轮已接入单个普通段落与表格行增删，采购 v2 的 13 项、23 条修订通过。见 [ADR-0009](decisions/0009-structural-word-revisions.md)和[原 Skill 能力差异](skill-capability-gap.md)。安装入口以项目 README 为准，最新点击验收由使用者执行。

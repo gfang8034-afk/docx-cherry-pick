@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 
 const source=await readFile('src/ui/client.js','utf8');
-function setup(fetch){
+function setup(fetch,{bootstrapStatus=200}={}){
   const hooks=new Map();let active,index,module,Entry;
   const React={
     createElement(type,props,...children){
@@ -15,8 +15,9 @@ function setup(fetch){
     useRef(){const list=hooks.get(active),i=index++;return list[i]??=( {current:null} );},
     useEffect(){},useMemo(fn){return fn();},Fragment:'fragment'
   };
-  const window={__WORD_CHERRY_PICK__:{base:'/word-cherry-pick/',token:'test'},__ModuleLoader__:{load(v){module=v.factory(()=>React);}}};
-  vm.runInNewContext(source,{window,fetch,Uint8Array,btoa:v=>Buffer.from(v,'binary').toString('base64')});
+  const window={__ModuleLoader__:{load(v){module=v.factory(()=>React);}}};
+  const runtimeFetch=(path,options)=>path==='/word-cherry-pick/bootstrap'?Promise.resolve({ok:bootstrapStatus===200,status:bootstrapStatus,json:async()=>({base:'/word-cherry-pick/',token:'a'.repeat(64)})}):fetch(path,options);
+  vm.runInNewContext(source,{window,fetch:runtimeFetch,Uint8Array,btoa:v=>Buffer.from(v,'binary').toString('base64')});
   module.apply({slots:{inject(_name,fn){fn();},register(_options,component){Entry=component;}}});
   function render(component){active=component;index=0;if(!hooks.has(active))hooks.set(active,[]);return component({wide:true,close(){}});}
   function find(node,predicate){if(!node||typeof node!=='object')return; if(predicate(node))return node;for(const child of node.children||[]){const found=find(child,predicate);if(found)return found;}}
@@ -71,4 +72,14 @@ test('unsupported files and cancellation produce explicit feedback',async()=>{
   await ui.input.props.onChange(event(ui.input,file('old.doc')));
   assert.match(ui.messages(),/另存为 .docx/);assert.equal(calls,0);
   ui.input.props.onCancel();assert.match(ui.messages(),/已取消/);
+});
+
+test('desktop static page discovers its backend without an injected global',async()=>{
+  let imports=0;const version={id:'v',name:'demo',fileName:'demo.docx'};
+  const ui=setup(async(path,options)=>{assert.equal(options.headers['X-Word-Token'],'a'.repeat(64));if(path.endsWith('import'))imports++;return {ok:true,status:200,json:async()=>path.endsWith('import')?version:{versions:[version],diffs:[],history:[]}};});
+  await ui.input.props.onChange(event(ui.input,file()));assert.equal(imports,1);assert.match(ui.messages(),/已导入/);
+});
+test('a missing backend is reported without telling the user to refresh forever',async()=>{
+  const ui=setup(async()=>{throw Error('must not upload');},{bootstrapStatus:404});
+  await ui.input.props.onChange(event(ui.input,file()));assert.match(ui.messages(),/HTTP 404.*CONNECTION_BOOTSTRAP/);
 });

@@ -8,10 +8,18 @@ export function installRoutes(server,workspace){
     const peer=req.socket.remoteAddress;
     const authority=req.headers.host;
     const expected=new Set(['127.0.0.1:'+server.port,'localhost:'+server.port]);
-    // Host/Origin checks prevent another site from using the local document API.
-    if(!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(peer)||!expected.has(authority)||req.headers['x-word-token']!==token||(req.headers.origin&&req.headers.origin!=='http://'+authority))return json(res,403,{error:'Local access denied'});
+    // Desktop's dsh-app protocol forwards backend routes, but serves its own
+    // static index. A same-origin, custom-header handshake avoids HTML injection.
+    const local=['127.0.0.1','::1','::ffff:127.0.0.1'].includes(peer)&&expected.has(authority)&&
+      (!req.headers.origin||req.headers.origin==='http://'+authority)&&req.headers['sec-fetch-site']!=='cross-site';
+    if(!local)return json(res,403,{error:'Local access denied'});
+    const route=new URL(req.url,'http://localhost').pathname.slice(PREFIX.length);
+    if(route==='bootstrap'&&req.method==='GET'){
+      if(req.headers['x-word-bootstrap']!=='1')return json(res,403,{error:'Local access denied'});
+      return json(res,200,{base:PREFIX,token});
+    }
+    if(req.headers['x-word-token']!==token)return json(res,403,{error:'Local access denied'});
     try{
-      const route=new URL(req.url,'http://localhost').pathname.slice(PREFIX.length);
       if(req.method==='GET'&&route==='state')return json(res,200,workspace.snapshot());
       if(req.method==='GET'&&route==='tasks')return json(res,200,workspace.tasks());
       if(req.method==='GET'&&route.startsWith('tasks/'))return json(res,200,workspace.taskStatus(decodeURIComponent(route.slice(6))));
