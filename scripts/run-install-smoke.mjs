@@ -10,7 +10,7 @@ import {setTimeout as delay} from 'node:timers/promises';
 
 const exec=promisify(execFile),root=resolve(import.meta.dirname,'..');
 const cli=process.env.DSH_CLI||join(process.env.USERPROFILE,'.dsh/profiles/node_modules/@deepseek-ai/dsh/lib/bin.js');
-const npmCli=join(dirname(process.execPath),'node_modules/npm/bin/npm-cli.js');
+const npmCli=process.env.NPM_CLI||join(dirname(process.execPath),'node_modules/npm/bin/npm-cli.js');
 const parent=join(root,'tmp/install-smoke');await mkdir(parent,{recursive:true});
 const run=await mkdtemp(join(parent,'run-')),home=join(run,'home'),profile=join(home,'profiles/web');
 const manifest=JSON.parse(await readFile(join(root,'package.json'),'utf8')),name=manifest.name;
@@ -30,24 +30,32 @@ async function freePort(){const server=createServer();await new Promise(r=>serve
 let host;
 async function start(extra={},expectPlugin=true){
   const port=await freePort(),origin='http://127.0.0.1:'+port;
-  host=spawn(process.execPath,[cli,'--profile','web','--port',String(port)],{cwd:root,env:{...env,...extra},windowsHide:true,stdio:['ignore','pipe','pipe']});
+  host=spawn(process.execPath,[cli,'--profile','web','--port',String(port),...(evidence.dshVersion.startsWith('0.2.')?['--no-open']:[])],{cwd:root,env:{...env,...extra},windowsHide:true,stdio:['ignore','pipe','pipe']});
   let logs='';host.stdout.on('data',c=>logs+=c);host.stderr.on('data',c=>logs+=c);
   host.finished=new Promise(resolve=>host.once('close',resolve));
   host.logs=()=>logs;
   for(let i=0;i<240;i++){
     if(host.exitCode!==null)throw Error('DSH exited before ready: '+logs);
     try{
-      const response=await fetch(origin,{signal:AbortSignal.timeout(1000)}),html=await response.text();
-      if(response.ok){const match=html.match(/window\.__WORD_CHERRY_PICK__=([^;]+);/);if(expectPlugin?match:logs.includes('dsh web:'))return {origin,config:match?JSON.parse(match[1]):null};}
+      const launch=logs.match(/dsh web: (http[^\s]+)/)?.[1];
+      let headers={};
+      if(launch){
+        const bootstrap=await fetch(launch,{redirect:'manual',signal:AbortSignal.timeout(1000)});
+        const cookies=bootstrap.headers.getSetCookie().map(v=>v.split(';')[0]);
+        if(cookies.length)headers.Cookie=cookies.join('; ');
+      }
+      const response=await fetch(origin,{headers,signal:AbortSignal.timeout(1000)}),html=await response.text();
+      if(response.ok){const match=html.match(/window\.__WORD_CHERRY_PICK__=([^;]+);/);if(expectPlugin?match:logs.includes('dsh web:'))return {origin,headers,clientUrl:(()=>{const m=html.match(/(?:globalThis|window)\["__DSH_BOOT__"\]\s*=\s*(\{.*?\})\s*;?\s*<\/script>/s);return m?JSON.parse(m[1]).entries?.find(e=>e.id===name)?.url:undefined;})(),config:match?JSON.parse(match[1]):null};}
+
     }catch{}
     await delay(250);
   }
-  throw Error('DSH did not become ready: '+logs);
+  throw Error('DSH did not become ready: '+logs.replace(/\?token=[^\s]+/g,'?token=[redacted]'));
 }
 async function stop(){if(!host)return;const owned=host;host=null;owned.kill();await owned.finished;await writeFile(join(run,'host-'+Date.now()+'.log'),owned.logs());}
 async function api(session,path,body){
   assert.ok(session.config,'Plugin boot parameters missing');
-  const response=await fetch(session.origin+session.config.base+path,{headers:{'X-Word-Token':session.config.token,'Content-Type':'application/json'},...(body?{method:'POST',body:JSON.stringify(body)}:{})});
+  const response=await fetch(session.origin+session.config.base+path,{headers:{...session.headers,'X-Word-Token':session.config.token,'Content-Type':'application/json'},...(body?{method:'POST',body:JSON.stringify(body)}:{})});
   if(path.startsWith('download/')){assert.equal(response.status,200);return Buffer.from(await response.arrayBuffer());}
   const value=await response.json();assert.equal(response.status,200,value.error);return value;
 }
@@ -62,8 +70,11 @@ try{
   let session=await start({WORD_PYTHON:join(run,'missing-python.exe')});
   assert.equal((await api(session,'state')).versions.length,0);evidence.checks.startsWithoutPython=true;await stop();
   session=await start({WORD_CHERRY_PICK_SEED_EXAMPLE:'1'});
-  const clientResponse=await fetch(session.origin+'/plugins/'+name+'/client.js');assert.equal(clientResponse.status,200);
-  assert.equal(await clientResponse.text(),await readFile(join(installed,'src/ui/client.js'),'utf8'));evidence.checks.installedClientServed=true;
+  const clientResponse=await fetch(new URL(session.clientUrl||'/plugins/'+name+'/client.js',session.origin+'/'),{headers:session.headers});assert.equal(clientResponse.status,200);
+  const servedClient=await clientResponse.text(),installedClient=(await readFile(join(installed,'src/ui/client.js'),'utf8')).trimEnd();
+  assert.ok(servedClient.startsWith(installedClient),'Installed client payload differs');
+  assert.match(servedClient.slice(installedClient.length),/^(?:\s|;|\/\/[^\r\n]*(?:\r?\n|$))*$/,'Unexpected host trailer');
+  evidence.checks.installedClientServed=true;
   let state=await api(session,'state');assert.equal(state.versions.length,3);assert.equal(state.diffs.length,1);
   const target=state.versions.find(v=>v.fileName.startsWith('H_'));
   const analysis=await api(session,'analyze',{diffId:state.diffs[0].id,targetId:target.id});

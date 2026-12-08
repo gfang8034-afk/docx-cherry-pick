@@ -2,20 +2,19 @@
 
 把选中的修改带到另一份Word，保留目标文件已有的其他内容。本地运行的Word Cherry-pick实验性DSH插件。
 
-**2026-12-07 · 开发版** 已接入 template-update 通用修订流程。预演使用 Word 比较目标与修订源，确认后按组接受所选修订并拒绝其余修订。旧 Diff 需从已存版本重新生成。当前开放可完整核对的文字修改，以及边界唯一的单个普通段落、表格行增删。复杂内容仍会提示不支持或无法定位。见[验证记录](docs/skill-integration.md)和[待办](docs/todo.md)。
+**2026-12-08 · 开发版** 已接入 template-update 通用修订流程。预演使用 Word 比较目标与修订源，确认后按组接受所选修订并拒绝其余修订。旧 Diff 需从已存版本重新生成。当前开放可完整核对的文字修改，以及边界唯一的单个普通段落、表格行增删。复杂内容仍会提示不支持或无法定位。见[验证记录](docs/skill-integration.md)和[待办](docs/todo.md)。
 
 ## 在 DSH 中安装与试用
 
-当前交付为 DSH Bundle，适配 Windows 上的 DSH Web 0.1.0-rc.6。Desktop 和 DSH 0.2 及以后版本尚未适配。插件尚未进入市场索引，可以直接通过 DSH 从 GitHub 安装。
+插件作为 DSH Bundle 安装进你正在使用的桌面 DSH。当前针对 Windows、桌面 DSH 0.2.2-rc.5 适配；0.1.0-rc.6 是历史开发环境。插件尚未进入市场索引，可以通过 DSH 从 GitHub 安装。
 
-在 PowerShell 或终端执行以下命令，安装最新开发分支。命令安装到 web Profile，启动时使用同一个 Profile。
+在 PowerShell 或终端执行以下命令，把插件追加到当前桌面端的 desktop Profile。请使用桌面 App 自带的 DSH CLI，确保管理的是同一安装和同一个 DSH_HOME。
 
 ```powershell
-dsh plugin --profile web add github:gfang8034-afk/docx-cherry-pick#main
-dsh --profile web
+dsh plugin --profile desktop add github:gfang8034-afk/docx-cherry-pick#main
 ```
 
-启动后在 DSH 侧栏打开 Word Cherry-pick。首次安装工作区为空，先导入 DOCX，用修改前后的两个版本生成 Diff，再选择目标 Word、打开变化预演、确认并下载。也可以从[虚构设备采购案例](examples/equipment-procurement-v2)下载 A/B/H 文件试用，A 为修改前、B 为修改后、H 为接收修改的目标。无需 clone 项目或另行启动本项目的服务。
+安装后按 DSH 提示重新加载，在现有窗口侧栏打开 Word Cherry-pick。若宿主提示重启，请先保存会话并自行确认。首次安装工作区为空，先导入 DOCX，用修改前后的两个版本生成 Diff，再选择目标 Word、打开变化预演、确认并下载。也可以从[虚构设备采购案例](examples/equipment-procurement-v2)下载 A/B/H 文件试用，A 为修改前、B 为修改后、H 为接收修改的目标。无需 clone 项目或另行启动本项目的服务。
 
 上述是终端中的 DSH 插件安装命令。当前未提供可确认有效的聊天内 `/plugin install` 指令。安装机制依据 [DSH 官方 Bundle 安装说明](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.md)。
 
@@ -31,17 +30,16 @@ python -m pip install lxml pywin32
 
 ### 更新或移除
 
-先关闭当前 Profile 的 DSH，再移除旧包、重新安装 main，然后用同一个 Profile 启动。
+更新和移除都操作同一个 desktop Profile。以下更新命令只调整该插件包及其 Bundle 条目，文档、模型和界面配置不应被重置。不要为此新建或启动另一套 Harness。
 
 ```powershell
-dsh plugin --profile web remove dsh-word-cherry-pick-demo
-dsh plugin --profile web add github:gfang8034-afk/docx-cherry-pick#main
-dsh --profile web
+dsh plugin --profile desktop remove dsh-word-cherry-pick-demo
+dsh plugin --profile desktop add github:gfang8034-afk/docx-cherry-pick#main
 ```
 
-仅移除时执行第一条命令。历史数据保留在当前 Profile 的 data/docx-cherry-pick 目录。旧执行计划需重新预演。要使用新加入的段落/行增删，请从已导入的 A/B 重新生成 Diff；来自旧文字引擎的 Diff 也需要重新生成。main 是持续更新的开发版，反馈问题时请带上已安装提交及错误信息，避免附带真实业务文件。
+仅移除时执行第一条命令。不要执行 rescue、重新初始化 Profile 或覆盖其配置来安装本插件。历史数据保留在当前 Profile 的 data/docx-cherry-pick 目录。旧执行计划需重新预演。要使用新加入的段落/行增删，请从已导入的 A/B 重新生成 Diff；来自旧文字引擎的 Diff 也需要重新生成。main 是持续更新的开发版，反馈问题时请带上已安装提交及错误信息，避免附带真实业务文件。
 
-此前 tarball 和固定 Git 版本完成过安装及接口验收。最新开发版的安装和点击试用由使用者验收，开发端继续做模块回归，不将旧安装记录当作新版验证。见[使用说明](docs/demo.md)、[安装记录](docs/installation-validation.md)及[当前待办](docs/todo.md)。
+2026-12-08 使用桌面 App 内置 0.2.2-rc.5 运行时完成隔离安装、实际插件资源加载、Word 处理下载及卸载重装验证。你的主 desktop Profile 未被改动，当前桌面窗口内的点击效果尚未验收。版本声明已包含 0.2.2-rc.5，无需为该版本设置 allow-version。见[使用说明](docs/demo.md)、[安装记录](docs/installation-validation.md)及[当前待办](docs/todo.md)。
 
 ## 开发说明
 

@@ -1,3 +1,7 @@
+# 当前使用入口
+
+用户在现有桌面 DSH 的 desktop Profile 安装插件，见项目 README。下文 run-demo 和 web Profile 为开发者隔离调试记录，不是用户安装或启动要求。
+
 # 本地DSH Web运行与验证
 
 当前界面已接入真实Word，引擎支持范围仍有限。详细接口与验证见[Web接通说明](web-integration.md)，引擎边界见[本地入口](engine-prototype.md)。

@@ -1,5 +1,7 @@
 # 当前插件架构与实现状态
 
+2026-12-08 已纠正交付入口为现有桌面 desktop Profile。插件复用该实例的 Web 服务及前端槽位，不要求另开 Harness。0.2.2-rc.5 内置运行时隔离安装与 Word 下载回归通过，主环境与桌面点击未操作。
+
 P1 第三轮已接入单个普通段落与表格行增删，采购 v2 的 13 项、23 条修订通过。见 [ADR-0009](decisions/0009-structural-word-revisions.md)和[原 Skill 能力差异](skill-capability-gap.md)。安装入口以项目 README 为准，最新点击验收由使用者执行。
 
 P1 第二轮已接入完整修订组，允许目标段落保留完整来源片段前后的独立内容。采购 v2 的 9 项、19 条修订通过，规则与限制见 [ADR-0008](decisions/0008-complete-revision-groups.md)。
