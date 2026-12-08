@@ -31,6 +31,7 @@ export class Workspace {
   async checkedDiff(id){const d=this.diff(id);if(await this.fileHash(d.workerPath)!==d.sha256)throw Error('STALE_DIFF: 修改集已变化，请重新生成');return d;}
   plan(id){const p=this.state.plans.find(p=>p.id===id);if(!p)throw Error('PLAN_NOT_FOUND: 请先打开变化预演');return p;}
   async putPlan(plan){await this.update(s=>{const index=s.plans.findIndex(p=>p.id===plan.id);if(index<0)s.plans.push(plan);else s.plans[index]=plan;});}
+  async recordImport(event){await this.update(s=>{s.imports??=[];const i=s.imports.findIndex(x=>x.id===event.id);if(i<0)s.imports.unshift(event);else s.imports[i]=event;s.imports=s.imports.slice(0,50);});return true;}
   async stageVersion(bytes){const id=randomUUID(),path=this.filePath(id);await writeFile(path,bytes,{flag:'wx'});return {id,path};}
   async discardStaged(id){await unlink(this.filePath(id));}
   async commitVersion(version){if(await this.fileHash(this.filePath(version.id))!==version.sha256)throw Error('导入文件校验失败');await this.update(s=>s.versions.push(version));}

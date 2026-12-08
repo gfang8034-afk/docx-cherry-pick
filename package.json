@@ -33,6 +33,6 @@
   "scripts": {
     "build:ui": "node scripts/build-ui.mjs",
     "check": "node scripts/build-ui.mjs --check && node --check src/ui/client.js && node --check src/plugin/index.js && node --check src/plugin/routes.mjs && node --check src/storage/workspace.mjs && node --check src/core/service.mjs && node --check src/shared/contracts.mjs && node --check src/engine/bridge.mjs && node --check src/plugin/data-directory.mjs",
-    "test:local": "node --test tests/routes.test.mjs tests/workspace.test.mjs tests/architecture.test.mjs tests/bridge.test.mjs tests/plugin.test.mjs"
+    "test:local": "node --test tests/routes.test.mjs tests/workspace.test.mjs tests/architecture.test.mjs tests/bridge.test.mjs tests/plugin.test.mjs tests/client-import.test.mjs"
   }
 }

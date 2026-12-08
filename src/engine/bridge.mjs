@@ -41,7 +41,9 @@ export async function wordTask(request,{python=process.env.WORD_PYTHON||'python'
       clearTimeout(deadline);clearTimeout(forceTimer);signal?.removeEventListener('abort',abort);
       const cleanup=wordReleased?'released':wordOwned?'owned_job_closed':wordStarting?'unconfirmed_startup':'no_word_started';
       if(stopped)return rejectTask(taskError(stopped,stopped==='TIMEOUT'?'本机处理超时，未发布结果':'任务已停止，未发布结果',{cleanup}));
-      if(spawnError)return rejectTask(taskError('ENGINE_START',spawnError.message,{cleanup}));
+      if(spawnError)return rejectTask(taskError('ENGINE_START','无法启动本机 Python，请检查 DSH 的 PATH 或 WORD_PYTHON 配置。',{cleanup}));
+      const missing=errors.match(/No module named ['"]([^'"]+)/);
+      if((code!==0||!response?.ok)&&missing)return rejectTask(taskError('DEPENDENCY_MISSING','DSH 使用的 Python 缺少依赖 '+missing[1]+'，请在该 Python 中安装插件依赖。',{cleanup}));
       if(code!==0||!response?.ok)return rejectTask(taskError(response?.code||'ENGINE_FAILED',response?.error||errors||'工作进程异常退出',{cleanup}));
       resolveTask(response.result);
     });

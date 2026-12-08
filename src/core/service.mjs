@@ -51,15 +51,34 @@ export class WordService {
     return this.version(id);
   }
   async #importVersion(fileName,bytes,name=fileName){
-    if(typeof fileName!=='string'||!fileName.toLowerCase().endsWith('.docx')||bytes.length>25*1024*1024||!bytes.length)throw Error('请选择25MB以内的DOCX文件');
-    const staged=await this.repository.stageVersion(bytes);
+    const requestId=randomUUID();let stage='validate_input',staged;
+    const report=async(status,extra={})=>{
+      try{return await this.repository.recordImport({id:requestId,status,stage,time:new Date().toISOString(),...extra});}
+      catch{return false;}
+    };
+    await report('running');
     try{
+      if(typeof fileName!=='string'||!fileName.toLowerCase().endsWith('.docx')||bytes.length>25*1024*1024||!bytes.length)
+        throw Object.assign(Error('请选择非空、25MB以内的DOCX文件'),{code:'IMPORT_INPUT'});
+      stage='save_snapshot';staged=await this.repository.stageVersion(bytes);await report('running',{versionId:staged.id});
+      stage='inspect_docx';await report('running',{versionId:staged.id});
       const info=await this.worker({op:'inspect',target:staged.path});
       if(!fingerprint(info.sha256))throw Error('CONTRACT: 引擎未返回有效文件指纹');
-      const version={id:staged.id,name:String(name).slice(0,200),fileName:basename(fileName),note:'本机不可变快照',sha256:info.sha256,parent:null};
-      await this.repository.commitVersion(version);return version;
-    }catch(e){await this.repository.discardStaged(staged.id);throw e;}
+      stage='commit_version';
+      const version={id:staged.id,name:String(name).slice(0,200),fileName:basename(fileName),note:'本机不可变快照',sha256:info.sha256,parent:null,created:new Date().toISOString(),bytes:bytes.length,importRequestId:requestId};
+      await this.repository.commitVersion(version);
+      await report('completed',{versionId:version.id});return version;
+    }catch(e){
+      let cleanup='not_staged';
+      if(staged){try{await this.repository.discardStaged(staged.id);cleanup='removed';}catch{cleanup='not_confirmed';}}
+      if(stage==='inspect_docx'&&/File is not a zip file|There is no item named/.test(e.message)){e.message='文件无法作为完整 DOCX 读取，可能是旧版格式、加密或损坏。请保留原文件，用 Word 另存一份未加密的 .docx 副本。';e.code='IMPORT_DOCX_FORMAT';}
+      if(stage==='inspect_docx'&&/EXISTING_REVISIONS/.test(e.message)){e.message='文件含已有修订，当前导入校验暂不接收。请保留原件，另存操作副本并先整理其中修订。';e.code='EXISTING_REVISIONS';}
+      e.stage=stage;e.requestId=requestId;
+      const code=e.code||'IMPORT_FAILED';
+      await report('failed',{code,cleanup,versionId:staged?.id});throw e;
+    }
   }
+
   async #generateDiff(from,to){
     if(from===to)throw Error('请选择不同版本');
     await this.readVersion(from);await this.readVersion(to);

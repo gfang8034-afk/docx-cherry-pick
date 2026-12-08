@@ -1,5 +1,7 @@
 # 当前状态
 
+2026-12-08 · 文件导入无反馈已补状态和错误追踪，原故障原因仍待复现。文件维护流程及目录见 [文件存储与导入架构](file-storage.md)。
+
 2026-12-08 已纠正交付入口为现有桌面 desktop Profile。插件复用该实例的 Web 服务及前端槽位，不要求另开 Harness。0.2.2-rc.5 内置运行时隔离安装与 Word 下载回归通过，主环境与桌面点击未操作。
 
 P1 第三轮已接入单个普通段落与表格行增删，采购 v2 的 13 项、23 条修订通过。见 [ADR-0009](decisions/0009-structural-word-revisions.md)和[原 Skill 能力差异](skill-capability-gap.md)。安装入口以项目 README 为准，最新点击验收由使用者执行。

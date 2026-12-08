@@ -63,3 +63,8 @@ test('worker parent guard releases an owned Job after host process death',{skip:
   }finally{host.kill();await closed;}
   await assertExited([owned.pid,owned.worker_pid]);
 });
+
+test('missing runtime dependencies have actionable import diagnostics',async()=>{
+  await assert.rejects(run('missing_dependency'),e=>e.code==='DEPENDENCY_MISSING'&&e.message.includes('lxml'));
+  await assert.rejects(run('ok',{python:join(parent,'missing-python.exe')}),e=>e.code==='ENGINE_START'&&e.message.includes('WORD_PYTHON'));
+});

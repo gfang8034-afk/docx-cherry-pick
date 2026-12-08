@@ -20,6 +20,10 @@ test('local route admission and verified-only downloads',async t=>{
   assert.equal((await fetch(origin+config.base+'state')).status,403);
   assert.equal((await fetch(origin+config.base+'state',{headers:{...headers,Origin:'https://other.example'}})).status,403);
   assert.equal((await fetch(origin+config.base+'state',{headers})).status,200);
+  workspace.importBytes=async()=>{throw Object.assign(Error('parser unavailable'),{code:'DEPENDENCY_MISSING',stage:'inspect_docx',requestId:'attempt'});};
+  const failedImport=await fetch(origin+config.base+'import',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({fileName:'test.docx',base64:'dGVzdA=='})});
+  assert.equal(failedImport.status,400);
+  assert.deepEqual(await failedImport.json(),{error:'parser unavailable',code:'DEPENDENCY_MISSING',stage:'inspect_docx',requestId:'attempt'});
   workspace.tasks=()=>[{id:'plan',status:'running'}];
   workspace.taskStatus=id=>({id,status:'running'});
   workspace.cancel=async id=>({id,status:'cancelling'});

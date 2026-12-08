@@ -35,7 +35,7 @@ export function installRoutes(server,workspace){
         throw Error('Unknown operation');
       })();
       json(res,200,result);
-    }catch(e){json(res,400,{error:e.message});}
+    }catch(e){json(res,400,{error:e.message,code:e.code||'REQUEST_FAILED',stage:e.stage,requestId:e.requestId});}
   }});
   const untap=server.tapIndex(html=>html.replace('</head>','<script>window.__WORD_CHERRY_PICK__='+JSON.stringify({base:PREFIX,token})+';</script></head>'));
   return ()=>{untap();disposer();};

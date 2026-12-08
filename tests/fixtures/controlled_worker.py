@@ -8,6 +8,8 @@ from pathlib import Path
 
 request = json.load(sys.stdin)
 mode = request.get('mode', 'ok')
+if mode == 'missing_dependency':
+    raise ModuleNotFoundError("No module named 'lxml'")
 if mode == 'jobhang':
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'src'))
     from engine.control import TaskControl

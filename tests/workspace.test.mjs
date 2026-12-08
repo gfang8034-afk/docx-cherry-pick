@@ -13,6 +13,29 @@ const fixture=k=>readFile(join(fixtureRoot,names.find(n=>n.startsWith(k+'_')&&n.
 const serviceAt=root=>new WordService(new Workspace(root),{worker:wordTask});
 async function fresh(){const w=serviceAt(await mkdtemp(join(parent,'case-')));await w.init();return w;}
 
+test('failed import records its stage without keeping a successful version or private filename',async()=>{
+  const w=await fresh();
+  w.worker=async()=>{throw Object.assign(Error('missing parser'),{code:'DEPENDENCY_MISSING'});};
+  let failure;
+  try{await w.importBytes('private-name.docx',await fixture('H'));}catch(e){failure=e;}
+  assert.equal(failure.code,'DEPENDENCY_MISSING');assert.equal(failure.stage,'inspect_docx');
+  assert.ok(failure.requestId);
+  assert.equal(w.state.versions.length,0);
+  assert.equal((await readdir(join(w.root,'versions'))).length,0);
+  const reopened=serviceAt(w.root);await reopened.init();
+  const event=reopened.state.imports[0];
+  assert.equal(event.id,failure.requestId);assert.equal(event.status,'failed');
+  assert.equal(event.cleanup,'removed');assert.ok(!JSON.stringify(event).includes('private-name'));
+});
+
+test('cleanup failure cannot replace the original import error',async()=>{
+  const w=await fresh();w.worker=async()=>{throw Object.assign(Error('original parser failure'),{code:'PARSER_FAILED'});};
+  w.repository.discardStaged=async()=>{throw Error('cleanup failure');};
+  await assert.rejects(w.importBytes('test.docx',await fixture('H')),e=>e.message==='original parser failure'&&e.code==='PARSER_FAILED');
+  assert.equal(w.state.imports[0].cleanup,'not_confirmed');
+  assert.equal(w.state.versions.length,0);
+});
+
 test('imported snapshots and saved Diff survive reopening; original paths not required',async()=>{
   const w=await fresh();
   const a=await w.importBytes('原稿.docx',await fixture('A'));

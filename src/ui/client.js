@@ -60,6 +60,7 @@ window.__ModuleLoader__.load({
       const [plan,setPlan]=React.useState(null),[decisions,setDecisions]=React.useState({});
       const [resultId,setResultId]=React.useState(''),[busy,setBusy]=React.useState('正在载入本地文件…');
       const [error,setError]=React.useState('');
+      const [importState,setImportState]=React.useState(null);
       const mainRef=React.useRef(null),previewRef=React.useRef(null),uploadRef=React.useRef(null);
       const currentDiff=data.diffs.find(d=>d.id===active)||data.diffs[0];
       const version=id=>data.versions.find(v=>v.id===id);
@@ -69,10 +70,11 @@ window.__ModuleLoader__.load({
         const config=window.__WORD_CHERRY_PICK__;
         if(!config)throw Error('本地接口尚未连接，请刷新当前 DSH 页面。');
         const response=await fetch(config.base+path,{method:body?'POST':'GET',headers:{'X-Word-Token':config.token,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store'});
-        const result=await response.json();if(!response.ok)throw Error(result.error||'本地处理失败');return result;
+        let result;try{result=await response.json();}catch{throw Error('本地接口返回了无法识别的响应（HTTP '+response.status+'），请检查插件是否已重新加载。');}
+        if(!response.ok)throw Object.assign(Error(result.error||'本地处理失败'),{code:result.code,stage:result.stage,requestId:result.requestId});return result;
       }
       async function refresh(){const state=await api('state');setData(state);setLeft(x=>x||state.versions[0]?.id||'');setRight(x=>x||state.versions[1]?.id||'');return state;}
-      async function run(label,action){setBusy(label);setError('');try{await action();}catch(e){setError(e.message);}finally{setBusy('');}}
+      async function run(label,action){setBusy(label);setError('');try{await action();}catch(e){setError(e?.message||String(e));if(mainRef.current)mainRef.current.scrollTop=0;}finally{setBusy('');}}
       React.useEffect(()=>{run('正在载入本地文件…',refresh);},[]);
       React.useEffect(()=>{if(mainRef.current)mainRef.current.scrollTop=0;},[page]);
       const previewDocument=React.useMemo(()=>page==='preview'?reportHtml(changes,decisions):'',[page,plan]);
@@ -99,14 +101,36 @@ window.__ModuleLoader__.load({
         await refresh();setResultId(result.id);setPage('result');resetPlan();setTarget('');
       });
       const createDiff=()=>run('正在比较两个版本并保存 Diff…',async()=>{const d=await api('diff',{from:left,to:right});await refresh();setActive(d.id);resetPlan();setPage('workspace');});
+      const chooseFile=()=>{
+        setError('');setImportState({phase:'choosing',message:'请选择一份 .docx 文件，选择完成后将显示导入进度。'});
+        if(mainRef.current)mainRef.current.scrollTop=0;
+        try{if(!uploadRef.current)throw Error('文件选择器尚未就绪，请重新打开插件面板。');uploadRef.current.click();}
+        catch(e){setImportState({phase:'error',message:e.message||'无法打开文件选择器'});}
+      };
       const importFile=e=>{
-        const file=e.target.files?.[0];e.target.value='';if(!file)return;
-        run('正在将 Word 导入本地版本库…',async()=>{
-          if(file.size>25*1024*1024)throw Error('请选择25MB以内的DOCX文件');
-          const bytes=new Uint8Array(await file.arrayBuffer());let binary='';
-          for(let i=0;i<bytes.length;i+=16384)binary+=String.fromCharCode(...bytes.subarray(i,i+16384));
-          const v=await api('import',{fileName:file.name,base64:btoa(binary)});await refresh();resetPlan();
-          if(page==='workspace')setTarget(v.id);else setRight(v.id);
+        let input,file;
+        try{input=e.currentTarget||e.target;file=input?.files?.[0];}
+        catch(e){setImportState({phase:'error',message:'无法读取文件选择结果：'+(e.message||String(e))+'（select_file）'});return;}
+        if(!file){setImportState({phase:'cancelled',message:'未选择文件，尚未导入。'});return;}
+        setImportState({phase:'reading',message:'已选择 '+file.name+'，正在读取文件…'});
+        if(mainRef.current)mainRef.current.scrollTop=0;
+        return run('正在将 Word 导入本地版本库…',async()=>{
+          let stage='read_file',savedVersion;
+          try{
+            if(!/\.docx$/i.test(file.name))throw Error('当前支持 .docx，请先将旧版 .doc 或其他格式另存为 .docx。');
+            if(!file.size||file.size>25*1024*1024)throw Error('请选择非空、25MB以内的DOCX文件');
+            const bytes=new Uint8Array(await file.arrayBuffer());let binary='';
+            for(let i=0;i<bytes.length;i+=16384)binary+=String.fromCharCode(...bytes.subarray(i,i+16384));
+            stage='upload';setImportState({phase:'uploading',message:'正在保存并校验 '+file.name+'…'});
+            const v=await api('import',{fileName:file.name,base64:btoa(binary)});savedVersion=v;
+            stage='refresh';await refresh();resetPlan();
+            if(page==='workspace')setTarget(v.id);else setRight(v.id);
+            setImportState({phase:'success',message:'已导入 '+file.name+'，已保存为本机快照。'});
+          }catch(e){
+            const detail=[e.code,e.stage||stage,e.requestId||savedVersion?.importRequestId].filter(Boolean).join(' · ');
+            const message=(savedVersion?'文件已保存，但列表刷新失败：':'导入失败：')+(e.message||String(e))+(detail?'（'+detail+'）':'');
+            setImportState({phase:'error',message});throw Error(message);
+          }finally{input.value='';}
         });
       };
       const download=r=>run('正在准备 Word 下载…',async()=>{
@@ -121,7 +145,7 @@ window.__ModuleLoader__.load({
         h('section',{className:'pick-intro'},h('h2',null,'把修改带到另一份 Word'),h('p',null,'只带入你选中的修改，保留目标文件已有的其他内容。先预演，再生成新版本。')),
         h('div',{className:'setup'},
           h('div',null,h('label',{htmlFor:'wcp-source'},'修改集（Diff）'),h('select',{id:'wcp-source',disabled:!!busy,value:currentDiff?.id||'',onChange:e=>{setActive(e.target.value);resetPlan();}},!data.diffs.length?h('option',{value:''},'先比较两份 Word'):null,data.diffs.map(d=>h('option',{key:d.id,value:d.id},d.name))),h('div',{className:'muted'},currentDiff?'记录了哪些变化：'+version(currentDiff.from)?.name+' → '+version(currentDiff.to)?.name:'比较结果会保存，可反复使用。'),h('button',{className:'text-link',disabled:!!busy,onClick:()=>go('versions')},'还没有修改？比较两份 Word')),
-          h('div',null,h('label',{htmlFor:'wcp-target'},'目标 Word'),h('div',{className:'muted',style:{marginBottom:8}},'这些修改，要带到哪份文件？'),h('select',{id:'wcp-target',disabled:!!busy,value:target,onChange:e=>{setTarget(e.target.value);resetPlan();}},h('option',{value:''},'选择一份要更新的 Word'),options),h('div',{className:'muted'},target?'文件：'+version(target)?.fileName+'；原版保留，另存新版本。':'请选择目标 Word，或导入本机文件。'),h('button',{className:'text-link',disabled:!!busy,onClick:()=>uploadRef.current.click()},'导入目标 Word'))),
+          h('div',null,h('label',{htmlFor:'wcp-target'},'目标 Word'),h('div',{className:'muted',style:{marginBottom:8}},'这些修改，要带到哪份文件？'),h('select',{id:'wcp-target',disabled:!!busy,value:target,onChange:e=>{setTarget(e.target.value);resetPlan();}},h('option',{value:''},'选择一份要更新的 Word'),options),h('div',{className:'muted'},target?'文件：'+version(target)?.fileName+'；原版保留，另存新版本。':'请选择目标 Word，或导入本机文件。'),h('button',{className:'text-link',disabled:!!busy,onClick:chooseFile},'导入目标 Word'))),
         h('div',{className:'preview-entry'},h('p',null,!target?'请先选择目标 Word，再打开变化预演。':'具体改了什么、哪些要采用，都在变化预演里看。'),btn('打开变化预演',openPreview,true,!target||!currentDiff))
       );
       if(page==='preview')body=h('section',{className:'html-preview','aria-label':'变化预演报告'},
@@ -133,18 +157,19 @@ window.__ModuleLoader__.load({
         body=r?h('section',{className:'card'},h('span',{className:'pill'},'Word 已生成并验证'),h('h2',{style:{marginTop:16}},r.resultName),h('p',null,'已应用 '+r.items.length+' 项修改；原 Word 保留。'),h('div',null,'目标：'+r.targetName),h('div',null,'修改集：'+r.diffName),h('ul',null,r.outcomes.map(c=>h('li',{key:c.id},c.section+'：'+c.explanation))),h('div',{className:'notice'},r.coverage+'。另有 '+r.unsupportedBlocks.length+' 组结构变化未应用；冲突和未选项保留目标内容。'),h('div',{className:'muted',style:{overflowWrap:'anywhere',marginBottom:12}},r.fileName),h('div',{className:'row'},btn('下载 Word（.docx）',()=>download(r),true),btn('继续 Cherry-pick',()=>go('workspace')))):h('div',{className:'empty'},'结果记录不存在。');
       }
       if(page==='versions')body=h(React.Fragment,null,
-        h('div',{className:'row',style:{marginBottom:16}},h('p',{className:'grow'},'本机保存文档快照，比较两版生成可复用的修改集。'),btn('导入 Word',()=>uploadRef.current.click())),
+        h('div',{className:'row',style:{marginBottom:16}},h('p',{className:'grow'},'本机保存文档快照，比较两版生成可复用的修改集。'),btn('导入 Word',chooseFile)),
         data.versions.map(v=>h('div',{className:'card',key:v.id},h('div',{className:'row'},h('div',{className:'grow'},h('h2',null,v.name),h('small',null,v.fileName+' · '+v.note)),btn('重命名',()=>{const name=window.prompt('版本名称',v.name);if(name?.trim())run('正在保存名称…',async()=>{await api('rename',{id:v.id,name});await refresh();});})),v.parent?h('div',{className:'muted'},'来源：'+version(v.parent)?.name):null)),
         h('section',{className:'card'},h('h2',null,'生成 Diff'),h('p',null,'比较修改前后的两个 Word，不需要选择目标。'),h('div',{className:'row'},h('label',null,'修改前',h('select',{'aria-label':'修改前 Word',disabled:!!busy,value:left,onChange:e=>setLeft(e.target.value)},options)),h('span',null,'→'),h('label',null,'修改后',h('select',{'aria-label':'修改后 Word',disabled:!!busy,value:right,onChange:e=>setRight(e.target.value)},options)),btn('生成并保存 Diff',createDiff,true,!left||!right||left===right)))
       );
       if(page==='diffs')body=h(React.Fragment,null,h('p',null,'选择已有修改集，再指定要接收修改的 Word。'),!data.diffs.length?h('div',{className:'empty'},btn('比较两个 Word，生成 Diff',()=>go('versions'),true)):data.diffs.map(d=>h('div',{className:'card',key:d.id},h('div',{className:'row'},h('div',{className:'grow'},h('h2',null,d.name),h('small',null,d.changeCount+' 项文字变化；'+d.unsupportedCount+' 组结构变化待处理')),btn('使用这些修改',()=>{setActive(d.id);resetPlan();setTarget('');go('workspace');},true)))));
       if(page==='history')body=h(React.Fragment,null,h('p',null,'查看每次迁移的目标、逐项结果，重新下载已验证的 Word。'),!data.history.length?h('div',{className:'empty'},'尚无应用记录'):data.history.map(r=>h('div',{className:'card',key:r.id},h('span',{className:'pill'},'已验证 · 部分范围'),h('h2',null,r.resultName),h('div',null,r.diffName+' → '+r.targetName),h('small',null,new Date(r.time).toLocaleString()),h('div',null,btn('查看与下载结果',()=>{setResultId(r.id);go('result');})))));
-      return h('div',{className:'wcp'+(['workspace','preview','result'].includes(page)?' workbench':'')+(page==='preview'?' preview-mode':''),role:'dialog','aria-modal':true,'aria-label':'Word Cherry-pick 工作台'},h('style',null,css+flowCss+frameCss),h('input',{ref:uploadRef,type:'file',accept:'.docx',style:{display:'none'},onChange:importFile}),
+      return h('div',{className:'wcp'+(['workspace','preview','result'].includes(page)?' workbench':'')+(page==='preview'?' preview-mode':''),role:'dialog','aria-modal':true,'aria-label':'Word Cherry-pick 工作台'},h('style',null,css+flowCss+frameCss),h('input',{ref:uploadRef,type:'file',accept:'.docx',style:{display:'none'},onChange:importFile,onCancel:()=>setImportState({phase:'cancelled',message:'已取消文件选择，尚未导入。'})}),
         h('aside',null,h('div',{className:'brand'},'Word',h('br'),'Cherry-pick'),h('div',{className:'tag'},'文档变更工作台'),h('nav',null,[['workspace','返回 Cherry-pick'],['versions','Word 版本库'],['diffs','Diff 库'],['history','应用历史']].map(([id,label])=>h('button',{key:id,disabled:!!busy,className:page===id?'active':'',onClick:()=>go(id)},label))),h('footer',null,'文件在本机处理',h('br'),'不上传云端或请求模型')),
         h('main',{ref:mainRef},h('header',null,h('div',null,h('h1',null,{workspace:'Word Cherry-pick',versions:'Word 版本库',diffs:'Diff 库',preview:'变化预演',result:'生成结果',history:'应用历史'}[page]),h('small',null,'挑选已有修改，带到另一份 Word。')),h('div',{className:'row'},page==='workspace'?btn('管理',()=>go('diffs')):btn('返回 Cherry-pick',()=>go('workspace')),btn('关闭',close))),
           h('div',{className:'notice'},'本机 Word 已接入 · 当前支持范围有限，不支持的变化会保留并说明。内置资料完全虚构。'),
           busy&&page!=='preview'?h('div',{className:'toast',role:'status'},busy,' 关闭面板不会取消正在执行的任务。'):null,
-          error?h('div',{className:'notice',role:'alert',style:{display:'block'}},error):null,body))
+          importState?h('div',{className:'import-status',role:importState.phase==='error'?'alert':'status','aria-live':importState.phase==='error'?'assertive':'polite',style:{position:'sticky',top:0,zIndex:30,padding:12,marginBottom:12,border:'1px solid',borderRadius:8,background:importState.phase==='error'?'#fff0ee':'#eef7f6',color:'#173b40'}},importState.message):null,
+          error&&error!==importState?.message?h('div',{className:'notice',role:'alert',style:{display:'block'}},error):null,body))
     }
 
     function Entry({wide}) {
