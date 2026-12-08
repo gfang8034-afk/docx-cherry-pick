@@ -25,3 +25,5 @@
 - 记录背景、决定、后果和验证情况；备选方案按需记录。
 - 改变决定时同步当前 product.md/architecture.md；更新实现进度时同步 status.md。
 - 当前设计与历史记录冲突时先核对状态、替代关系及用户最新指示，不自行恢复旧方案。
+
+- [ADR-0011 · 位置证据与预演选择](0011-position-evidence-and-selection.md)：来源→目标有序映射、章节路径、无脚本 iframe 复选框。

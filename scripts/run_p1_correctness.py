@@ -57,7 +57,8 @@ plan=analyze(diff['diff'],paths['H'])
 items=plan['items']
 for text in ['重复10秒']:
     changes=[x for x in items if text in x['before']]
-    assert changes and all(x['status']!='可应用' for x in changes),text
+    assert len(changes)==2 and all(x['status']=='可应用' for x in changes),text
+    assert len({x['target_index'] for x in changes})==2
 chosen=[x['id'] for x in items if x['status']=='可应用']
 # Adjacent insertions may cause Word/Skill to conservatively block the table
 # block. The independently specified paragraph change must remain available.
@@ -65,6 +66,7 @@ assert any(x['id'] in chosen and x['before']=='计时10秒' for x in items)
 result=apply(diff['diff'],paths['H'],chosen,folder,plan['target_sha256'],plan['proof'])
 before=inspect(paths['H']);after=inspect(result['output'])
 expected=list(before[3]);expected[0]='计时5秒'
+expected[1]=expected[2]='重复5秒'
 expected[4]='采集5秒，保留15秒'
 expected[6]='项目独立备注：通知5秒'
 assert any(x['id'] in chosen and x['before']=='采集10秒，保留20秒' for x in items)
@@ -90,7 +92,7 @@ replayed=apply(diff['diff'],paths['H'],chosen,folder,plan['target_sha256'],plan[
 assert inspect(replayed['output'])[3]==expected
 assert package_digest(proof/'comparison.docx')==sealed
 report=dict(folder=str(folder),selected=chosen,items=[dict(id=x['id'],before=x['before'],status=x['status']) for x in items],
-            duplicate_blocked=True,independent_prefix_preserved=True,split_edit_applied=True,
+            duplicate_positions_distinguished=True,independent_prefix_preserved=True,split_edit_applied=True,
             independent_suffix_applied=any(x['id'] in chosen and x['before']=='现场10秒' for x in items),
             header_preserved=True,table_structure_preserved=True,mixed_runs_passed=True,
             inputs_unchanged=True,preview_reuse_after_word_operation=True)
@@ -103,7 +105,7 @@ hashes={k:digest(v) for k,v in paths.items()}
 diff=make_diff(paths['A'],paths['B'],folder)
 plan=analyze(diff['diff'],paths['H'])
 chosen=[x['id'] for x in plan['items'] if x['status']=='可应用']
-assert len(chosen)==13
+assert len(chosen)==14
 result=apply(diff['diff'],paths['H'],chosen,folder,plan['target_sha256'],plan['proof'])
 old=inspect(paths['H'])[3]
 expected=[]
@@ -118,7 +120,10 @@ for text in old:
     for prefix,a,b in replacements:
         if text.startswith(prefix):value=value.replace(a,b,1)
     expected.append(value)
-assert sum(a!=b for a,b in zip(old,expected))==9
+# The uniquely positioned client-version cell is now safely selectable.
+assert old[145]=='1.0'
+expected[145]='2.0'
+assert sum(a!=b for a,b in zip(old,expected))==10
 i=next(i for i,t in enumerate(expected) if t.startswith('设备正常工作时不得遮挡安全出口'))
 expected.insert(i+1,'增加技术要求：断电恢复后应先提示操作员核对试验状态，不得直接恢复加热输出。')
 i=expected.index('管理员、操作员和只读用户')
@@ -151,8 +156,8 @@ with ZipFile(paths['H']) as a, ZipFile(result['output']) as b:
             assert y.find(W+'id').get(W+'val')==original_id.get(W+'val')
         props=lambda node:[(n.tag,dict(n.attrib)) for n in node.iter() if n.tag!=W+'id']
         assert props(x)==props(y)
-report['procurement']=dict(selected=13,structural_changes=4,accepted_revisions=result['accepted_revision_count'],
-                           paragraphs=len(expected),changed_paragraphs=9,header_and_fixed_footer_preserved=True,page_field_code_preserved=True,page_cache_accuracy_not_verified=True,
+report['procurement']=dict(selected=14,structural_changes=4,accepted_revisions=result['accepted_revision_count'],
+                           paragraphs=len(expected),changed_paragraphs=10,header_and_fixed_footer_preserved=True,page_field_code_preserved=True,page_cache_accuracy_not_verified=True,
                            control_ids_preserved=True,inputs_unchanged=True)
 write_json(folder/'report.json',report)
 write_json(ROOT/'tmp/p1/latest.json',report)

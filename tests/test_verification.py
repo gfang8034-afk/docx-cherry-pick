@@ -36,6 +36,35 @@ class VerificationTests(unittest.TestCase):
             for name,data in self.parts.items():
                 z.writestr(name,data)
 
+    def test_page_cache_can_recalculate_but_fixed_footer_and_field_code_are_protected(self):
+        root = etree.fromstring(self.parts['word/footer1.xml'])
+        active = False
+        changed = False
+        for field in root.iter(W+'fldSimple'):
+            if field.get(W+'instr','').strip().upper() == 'PAGE':
+                for node in field.iter(W+'t'):
+                    node.text = '6'
+                    changed = True
+        for node in root.iter():
+            if node.tag == W+'fldChar':
+                active = node.get(W+'fldCharType') == 'separate'
+            elif active and node.tag == W+'t':
+                node.text = '6'
+                changed = True
+        self.assertTrue(changed)
+        self.parts['word/footer1.xml'] = etree.tostring(root)
+        self.save()
+        verify_result(self.target, self.path, self.selected)
+        for tag,value in [(W+'fldSimple','NUMPAGES'), (W+'t','Unexpected footer')]:
+            changed_root = copy.deepcopy(root)
+            node = next(changed_root.iter(tag))
+            if tag == W+'fldSimple':node.set(W+'instr',value)
+            else:node.text = value
+            self.parts['word/footer1.xml'] = etree.tostring(changed_root)
+            self.save()
+            with self.assertRaisesRegex(ValueError,'VERIFY_FAILED'):
+                verify_result(self.target,self.path,self.selected)
+
     def edit(self, part, fn):
         root = etree.fromstring(self.parts[part])
         fn(root)

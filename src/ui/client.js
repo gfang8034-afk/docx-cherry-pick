@@ -10,13 +10,13 @@ window.__ModuleLoader__.load({
     `;
     const flowCss = "\n    .wcp.workbench aside{display:none}.wcp.workbench main{padding:24px 30px}.wcp .pick-intro{margin:28px 0}.wcp .pick-intro h2{font-size:25px}.wcp .setup{display:grid;grid-template-columns:1fr 1fr;gap:28px;border-top:1px solid #dce3eb;border-bottom:1px solid #dce3eb;padding:24px 0}.wcp .setup label{display:block;font-weight:600;margin-bottom:8px}.wcp .setup select{width:100%;margin-bottom:8px}.wcp .text-link{background:none;border:0;padding:8px 0;color:#216958;text-decoration:underline}.wcp .preview-entry{text-align:center;padding:42px 0}.wcp .preview-entry .primary{padding:12px 30px}.wcp .review-receipt{padding:28px 0}.wcp .review-receipt h2{margin-top:12px}.wcp .preview-context{border-left:3px solid #216958;padding:12px 16px;margin-bottom:20px;background:#edf4f0}.wcp .preview-table table{width:100%;border-collapse:collapse;table-layout:fixed;background:white}.wcp .preview-table th{text-align:left;background:#23384e;color:white;padding:10px 14px}.wcp .preview-table th:first-child{width:23%}.wcp .preview-table td{vertical-align:top;padding:16px 14px;border-bottom:1px solid #dce3eb;overflow-wrap:anywhere}.wcp .preview-table .sec{font-weight:600;background:#f0f4f8}.wcp .diff-before,.wcp .diff-after{padding:7px 10px;margin-top:8px;border-radius:3px}.wcp .diff-before{background:#fef2f2}.wcp .diff-after{background:#f0fdf4}.wcp del{background:#fecaca;color:#991b1b}.wcp ins{background:#bbf7d0;color:#166534;text-decoration:none}.wcp .target-line{margin-top:10px}.wcp .why{font-size:12px;color:#64748b;margin-top:4px}.wcp .result-line{color:#216958;margin-top:6px}.wcp button:focus-visible,.wcp select:focus-visible,.wcp input:focus-visible{outline:3px solid #88b5e4;outline-offset:2px}@media(max-width:800px){.wcp .setup{grid-template-columns:1fr;gap:18px}.wcp.workbench main{padding:18px}.wcp .preview-table th:first-child{width:27%}.wcp .preview-table td{padding:12px 8px}.wcp .pick-intro h2{font-size:22px}}\n";
     // BEGIN EMBEDDED PREVIEW TEMPLATE
-    const previewTemplate = "<!doctype html><html lang=\"zh\"><head><meta charset=\"utf-8\"><title>@@TITLE@@</title>\r\n<style>\r\nbody{font-family:\"Microsoft YaHei\",sans-serif;margin:0;background:#f5f5f5}\r\n.head{position:sticky;top:0;background:#0f172a;color:#fff;padding:12px 16px;z-index:20}\r\n.head h1{font-size:15px;margin:0 0 6px} .head .s{font-size:12.5px;color:#cbd5e1;margin-bottom:6px}\r\ntable{border-collapse:collapse;width:100%;font-size:12.5px;background:#fff;table-layout:fixed}\r\nth{position:sticky;top:88px;background:#374151;color:#fff;padding:7px 8px;text-align:left;z-index:10}\r\ntd{padding:8px;vertical-align:top;border-bottom:1px solid #e5e7eb;word-break:break-word}\r\ntd.sec{width:15%;font-weight:600;color:#334155;font-size:12px} td.det{width:85%}\r\n.cnt{font-size:10px;color:#94a3b8;font-weight:400}\r\n.ch{margin:5px 0;padding:6px 8px;background:#fafafa;border-left:3px solid #e5e7eb;border-radius:3px}\r\n.tag{font-size:11px;font-weight:700;padding:1px 6px;border-radius:3px;margin-right:6px}\r\n.tag.改ref{background:#fee2e2;color:#b91c1c} .tag.采用B{background:#dcfce7;color:#15803d}\r\n.tag.保留H{background:#fef3c7;color:#b45309} .tag.忽略{background:#f1f5f9;color:#64748b}\r\n.pos-var{color:#4338ca;font-weight:600;font-size:11px} .pos-txt{color:#334155;font-size:11px} .pos-oth{color:#94a3b8;font-size:11px}\r\n.diff{margin-top:4px} .diff .a{background:#fef2f2;padding:3px 6px;border-radius:3px;line-height:1.6}\r\n.diff .b{background:#f0fdf4;padding:3px 6px;border-radius:3px;line-height:1.6}\r\n.why{font-size:11px;color:#94a3b8;margin-top:3px}\r\n.del{background:#fecaca;color:#991b1b;text-decoration:line-through} .ins{background:#bbf7d0;color:#166534}\r\n.cat{border:1px solid #334155;background:#1e293b;color:#cbd5e1;border-radius:14px;padding:3px 10px;margin:3px 5px 0 0;cursor:pointer;font-size:12px}\r\n.cat b{margin-left:4px;color:#fff} .cat.on{background:#2563eb;border-color:#2563eb;color:#fff}\r\n</style></head><body>\r\n<div class=\"head\"><h1>@@TITLE@@</h1>\n<div class=\"s\">@@SUBTITLE@@</div>\n<div class=\"s\">@@FILTERS@@</div></div>\n<table><tr><th>章节</th><th>改动（红删绿增）＋ 位置 ＋ 理由</th></tr>@@ROWS@@</table>\r\n@@SCRIPT@@</body></html>";
+    const previewTemplate = "<!doctype html><html lang=\"zh\"><head><meta charset=\"utf-8\"><title>@@TITLE@@</title>\r\n<style>\r\nbody{font-family:\"Microsoft YaHei\",sans-serif;margin:0;background:#f5f5f5}\r\n.head{position:sticky;top:0;background:#0f172a;color:#fff;padding:12px 16px;z-index:20}\r\n.head h1{font-size:15px;margin:0 0 6px} .head .s{font-size:12.5px;color:#cbd5e1;margin-bottom:6px}\r\ntable{border-collapse:collapse;width:100%;font-size:12.5px;background:#fff;table-layout:fixed}\r\nth{position:sticky;top:88px;background:#374151;color:#fff;padding:7px 8px;text-align:left;z-index:10}\r\ntd{padding:8px;vertical-align:top;border-bottom:1px solid #e5e7eb;word-break:break-word}\r\ntd.sec{width:15%;font-weight:600;color:#334155;font-size:12px} td.det{width:85%}\r\n.cnt{font-size:10px;color:#94a3b8;font-weight:400}\r\n.ch{margin:5px 0;padding:6px 8px;background:#fafafa;border-left:3px solid #e5e7eb;border-radius:3px}\r\n.tag{font-size:11px;font-weight:700;padding:1px 6px;border-radius:3px;margin-right:6px}\r\n.tag.改ref{background:#fee2e2;color:#b91c1c} .tag.采用B{background:#dcfce7;color:#15803d}\r\n.tag.保留H{background:#fef3c7;color:#b45309} .tag.忽略{background:#f1f5f9;color:#64748b}\r\n.pos-var{color:#4338ca;font-weight:600;font-size:11px} .pos-txt{color:#334155;font-size:11px} .pos-oth{color:#94a3b8;font-size:11px}\r\n.diff{margin-top:4px} .diff .a{background:#fef2f2;padding:3px 6px;border-radius:3px;line-height:1.6}\r\n.diff .b{background:#f0fdf4;padding:3px 6px;border-radius:3px;line-height:1.6}\r\n.why{font-size:11px;color:#94a3b8;margin-top:3px}\r\n.del{background:#fecaca;color:#991b1b;text-decoration:line-through} .ins{background:#bbf7d0;color:#166534}\r\n.cat{border:1px solid #334155;background:#1e293b;color:#cbd5e1;border-radius:14px;padding:3px 10px;margin:3px 5px 0 0;cursor:pointer;font-size:12px}\r\n.cat b{margin-left:4px;color:#fff} .cat.on{background:#2563eb;border-color:#2563eb;color:#fff}\r\n.choice{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:600;color:#166534}.choice input{width:18px;height:18px;cursor:pointer}.target-current{margin-top:6px;padding:5px 6px;background:#eff6ff;color:#1e3a5f} small{color:#64748b}\r\n</style></head><body>\r\n<div class=\"head\"><h1>@@TITLE@@</h1>\r\n<div class=\"s\">@@SUBTITLE@@</div>\r\n<div class=\"s\">@@FILTERS@@</div></div>\r\n<table><tr><th style=\"width:20%\">章节</th><th>改动（红删绿增）＋ 位置 ＋ 理由</th></tr>@@ROWS@@</table>\r\n@@SCRIPT@@</body></html>";
     // END EMBEDDED PREVIEW TEMPLATE
-    const frameCss = '.wcp.preview-mode main{padding:0;overflow:hidden;display:flex;flex-direction:column}.wcp.preview-mode main>header,.wcp.preview-mode main>.notice{display:none}.wcp .html-preview{display:flex;flex-direction:column;flex:1;min-height:0}.wcp .html-preview iframe{flex:1;min-height:0;width:100%;border:0;background:#f5f5f5}.wcp .html-preview .report-footer{display:flex;gap:12px;align-items:center;padding:10px 16px;border-top:1px solid #dce3eb;background:white;font-size:12px}.wcp .html-preview .report-footer small{display:block}';
+    const frameCss = '.wcp.preview-mode main{padding:0;overflow:hidden;display:flex;flex-direction:column}.wcp.preview-mode main>header,.wcp.preview-mode main>.notice:not([role="alert"]){display:none}.wcp .html-preview{display:flex;flex-direction:column;flex:1;min-height:0}.wcp .html-preview iframe{flex:1;min-height:0;width:100%;border:0;background:#f5f5f5}.wcp .html-preview .report-footer{display:flex;gap:12px;align-items:center;padding:10px 16px;border-top:1px solid #dce3eb;background:white;font-size:12px}.wcp .html-preview .report-footer small{display:block}';
     const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    function reportHtml(changes,decisions){
+    function reportHtml(changes,decisions,context=""){
       const kind=c=>c.status==='已包含'?'保留H':['不支持','无法定位'].includes(c.status)?'未定位':decisions[c.id]==='adopt'?'采用B':c.status==='冲突'?'保留H':'忽略';
-      const names={'采用B':'采用 B','保留H':'保留 H','忽略':'忽略','未定位':'未应用'};
+      const names={'采用B':'应用此修改','保留H':'保留目标内容','忽略':'跳过此修改','未定位':'暂不能应用'};
       function inline(a,b){
         let first=0,last=0;
         while(first<a.length&&first<b.length&&a[first]===b[first])first++;
@@ -33,23 +33,11 @@ window.__ModuleLoader__.load({
       const rows=groups.map(g=>'<tr><td class="sec">'+escapeHtml(g.sec)+'<div class="cnt">'+g.items.length+'处</div></td><td class="det">'+g.items.map(c=>{
         const k=kind(c),editable=c.status==='可应用',[a,b]=inline(c.before,c.after);
         const why=(c.reason||c.status)+(c.status==='可应用'&&c.result_text&&c.target_text!==c.before?'；保留目标独立加工，应用后：'+c.result_text:'')+(c.status==='冲突'?(c.target?'；目标当前：'+c.target:'')+'。本轮保留目标。':'');
-        return '<div class="ch" data-kind="'+k+'"><span class="tag '+k+'"'+(editable?' role="checkbox" tabindex="0" aria-label="采用 '+escapeHtml(c.section)+'" aria-checked="'+(decisions[c.id]==='adopt')+'" data-id="'+c.id+'" data-keep="'+(c.status==='冲突'?'保留H':'忽略')+'" title="点击切换采用或保留"':'')+'>'+names[k]+'</span> <span class="pos-txt">'+escapeHtml(c.section)+'</span> <div class="diff"><div class="a">'+a+'</div><div class="b">'+b+'</div></div><div class="why">'+escapeHtml(why)+'</div></div>';
+        return '<div class="ch" data-kind="'+k+'">'+(editable?'<label class="choice"><input type="checkbox" data-id="'+escapeHtml(c.id)+'" '+(decisions[c.id]==='adopt'?'checked':'')+'> 应用此修改</label>':'<span class="tag '+k+'">'+names[k]+'</span>')+' <span class="pos-txt">来源：'+escapeHtml(c.section)+'</span><div class="why">目标：'+escapeHtml(c.target_location||'目标位置未确认')+'</div><div class="diff"><div class="a"><small>来源修改前</small><br>'+a+'</div><div class="b"><small>来源修改后</small><br>'+b+'</div></div><div class="target-current">目标当前：'+escapeHtml(c.target_text||c.target||'（空或未定位）')+'</div><div class="why">'+escapeHtml(why)+'</div></div>';
       }).join('')+'</td></tr>').join('');
       const filters=['全部','采用B','保留H','忽略','未定位'].map(k=>'<button class="cat" data-k="'+k+'">'+(names[k]||k)+' <b>'+ (k==='全部'?changes.length:changes.filter(c=>kind(c)===k).length)+'</b></button>').join('');
-      const script=`<script>
-      var active='全部';
-      function refresh(){
-        document.querySelectorAll('.cat').forEach(function(b){var k=b.dataset.k;b.classList.toggle('on',k===active);b.querySelector('b').textContent=k==='全部'?document.querySelectorAll('.ch').length:Array.from(document.querySelectorAll('.ch')).filter(function(ch){return ch.dataset.kind===k}).length;});
-        document.querySelectorAll('.ch').forEach(function(ch){ch.style.display=active==='全部'||ch.dataset.kind===active?'':'none';});
-        document.querySelectorAll('table tr').forEach(function(row){var items=Array.from(row.querySelectorAll('.ch'));if(items.length)row.style.display=items.some(function(ch){return ch.style.display!=='none'})?'':'none';});
-      }
-      document.querySelectorAll('.cat').forEach(function(b){b.onclick=function(){active=b.dataset.k;refresh();};});
-      document.querySelectorAll('.tag[data-id]').forEach(function(tag){
-        function toggle(){var take=tag.getAttribute('aria-checked')!=='true',kind=take?'采用B':tag.dataset.keep;tag.setAttribute('aria-checked',String(take));tag.className='tag '+kind;tag.textContent=kind==='采用B'?'采用 B':kind==='保留H'?'保留 H':'忽略';tag.closest('.ch').dataset.kind=kind;refresh();parent.postMessage({type:'word-preview-choice',id:tag.dataset.id,decision:take?'adopt':kind==='保留H'?'keep':'skip'},'*');}
-        tag.onclick=toggle;tag.onkeydown=function(e){if(e.key===' '||e.key==='Enter'){e.preventDefault();toggle();}};
-      });refresh();
-      </script>`;
-      const values={TITLE:'变化预演 · 位置优先（共 '+changes.length+' 处改动）',SUBTITLE:'判定：采用 B = 带入来源修改 ｜ 保留 H = 保留目标 ｜ 忽略 = 本次不采用 ｜ 正文文字范围',FILTERS:filters,ROWS:rows,SCRIPT:script};
+      const script='';
+      const values={TITLE:'变化预演 · 位置优先（共 '+changes.length+' 处改动）',SUBTITLE:escapeHtml(context)+'<br>勾选要带入目标 Word 的修改。红绿展示来源修改前后；冲突和不支持项不能勾选。',FILTERS:filters,ROWS:rows,SCRIPT:script};
       return previewTemplate.replace(/@@([A-Z]+)@@/g,(_,key)=>values[key]);
     }
     function App({close}) {
@@ -89,18 +77,24 @@ window.__ModuleLoader__.load({
       async function run(label,action){setBusy(label);setError('');try{await action();}catch(e){setError(e?.message||String(e));if(mainRef.current)mainRef.current.scrollTop=0;}finally{setBusy('');}}
       React.useEffect(()=>{run('正在载入本地文件…',refresh);},[]);
       React.useEffect(()=>{if(mainRef.current)mainRef.current.scrollTop=0;},[page]);
-      const previewDocument=React.useMemo(()=>page==='preview'?reportHtml(changes,decisions):'',[page,plan]);
-      React.useEffect(()=>{
-        if(page!=='preview')return;
-        const receive=e=>{
-          if(busy)return;
-          if(e.source!==previewRef.current?.contentWindow||e.data?.type!=='word-preview-choice')return;
-          const c=changes.find(c=>c.id===e.data.id);
-          if(c?.status!=='可应用'||!['adopt','skip','keep'].includes(e.data.decision))return;
-          setDecisions(x=>({...x,[c.id]:e.data.decision}));
-        };
-        window.addEventListener('message',receive);return()=>window.removeEventListener('message',receive);
-      },[page,plan,busy]);
+      const previewDocument=React.useMemo(()=>page==='preview'?reportHtml(changes,decisions,(version(currentDiff?.from)?.name||'修改前')+' → '+(version(currentDiff?.to)?.name||'修改后')+'；接收修改：'+(version(target)?.name||'目标 Word')):'',[page,plan]);
+      function bindPreview(){
+        let doc;try{doc=previewRef.current?.contentDocument;if(!doc)throw Error('预演文档尚不可访问');}catch(e){setError('预演选择器连接失败：'+e.message);return;}
+        let filter='全部';
+        function renderSelection(){
+          doc.querySelectorAll('.cat').forEach(b=>{const k=b.dataset.k;b.classList.toggle('on',k===filter);b.querySelector('b').textContent=k==='全部'?doc.querySelectorAll('.ch').length:Array.from(doc.querySelectorAll('.ch')).filter(ch=>ch.dataset.kind===k).length;});
+          doc.querySelectorAll('.ch').forEach(ch=>{ch.style.display=filter==='全部'||ch.dataset.kind===filter?'':'none';});
+          doc.querySelectorAll('table tr').forEach(row=>{const items=Array.from(row.querySelectorAll('.ch'));if(items.length)row.style.display=items.some(ch=>ch.style.display!=='none')?'':'none';});
+        }
+        doc.querySelectorAll('input[data-id]').forEach(input=>{input.onchange=()=>{
+          const item=changes.find(c=>c.id===input.dataset.id);
+          if(item?.status!=='可应用'){input.checked=decisions[input.dataset.id]==='adopt';return;}
+          setDecisions(x=>({...x,[item.id]:input.checked?'adopt':'skip'}));
+          input.closest('.ch').dataset.kind=input.checked?'采用B':'忽略';renderSelection();
+        };});
+        doc.querySelectorAll('.cat').forEach(button=>{button.onclick=()=>{filter=button.dataset.k;renderSelection();};});
+        renderSelection();
+      }
       const btn=(text,fn,primary=false,disabled=false)=>h('button',{className:'btn'+(primary?' primary':''),onClick:fn,disabled:!!busy||disabled},text);
       const resetPlan=()=>{setPlan(null);setDecisions({});setError('');};
       const go=p=>{if(busy)return;setPage(p);setError('');};
@@ -161,8 +155,8 @@ window.__ModuleLoader__.load({
         h('div',{className:'preview-entry'},h('p',null,!target?'请先选择目标 Word，再打开变化预演。':'具体改了什么、哪些要采用，都在变化预演里看。'),btn('打开变化预演',openPreview,true,!target||!currentDiff))
       );
       if(page==='preview')body=h('section',{className:'html-preview','aria-label':'变化预演报告'},
-        h('iframe',{ref:previewRef,title:'原 HTML 变化预演',sandbox:'allow-scripts',srcDoc:previewDocument,style:busy?{pointerEvents:'none'}:undefined}),
-        h('div',{className:'report-footer'},btn('返回',()=>setPage('workspace')),h('div',{className:'grow'},h('strong',null,'已选 '+selected.length+' 项 → '+version(target)?.name),h('small',null,busy||'点击判定标签选择。冲突与不支持项保留目标；确认后生成真实 Word。')),btn('确认并生成 Word',apply,true,!selected.length))
+        h('iframe',{ref:previewRef,title:'原 HTML 变化预演',sandbox:'allow-same-origin',onLoad:bindPreview,srcDoc:previewDocument,style:busy?{pointerEvents:'none'}:undefined}),
+        h('div',{className:'report-footer'},btn('返回',()=>setPage('workspace')),h('div',{className:'grow'},h('strong',null,'已选 '+selected.length+' 项 → '+version(target)?.name),h('small',null,busy||'勾选需要应用的修改。冲突与不支持项保留目标；确认后生成真实 Word。')),btn('确认并生成 Word',apply,true,!selected.length))
       );
       if(page==='result'){
         const r=data.history.find(r=>r.id===resultId);

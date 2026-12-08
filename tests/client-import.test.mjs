@@ -26,7 +26,13 @@ function setup(fetch,{bootstrapStatus=200}={}){
   const draw=()=>render(App);
   const input=find(draw(),n=>n.type==='input'&&n.props.type==='file');
   const messages=()=>{const root=draw();const node=find(root,n=>n.props.className==='import-status');return node?.children.join('')||'';};
-  return {input,messages};
+  function preview(plan){
+    const list=hooks.get(App);
+    list[0]={versions:[{id:'h',name:'目标.docx'},{id:'a',name:'原版.docx'},{id:'b',name:'修改版.docx'}],diffs:[{id:'d',from:'a',to:'b'}],history:[]};
+    list[1]='preview';list[2]='d';list[3]='h';list[6]=plan;list[7]=Object.fromEntries(plan.items.filter(x=>x.status==='可应用').map(x=>[x.id,'adopt']));list[9]='';
+    return draw();
+  }
+  return {input,messages,preview,draw,find};
 }
 const file=(name='demo.docx',arrayBuffer=async()=>new Uint8Array([1,2,3]).buffer)=>({name,size:3,arrayBuffer});
 const event=(input,value)=>{const dom=input.props.ref.current;dom.files=value?[value]:[];return {currentTarget:dom};};
@@ -82,4 +88,22 @@ test('desktop static page discovers its backend without an injected global',asyn
 test('a missing backend is reported without telling the user to refresh forever',async()=>{
   const ui=setup(async()=>{throw Error('must not upload');},{bootstrapStatus:404});
   await ui.input.props.onChange(event(ui.input,file()));assert.match(ui.messages(),/HTTP 404.*CONNECTION_BOOTSTRAP/);
+});
+
+test('preview checkboxes update the selected count and exact apply payload without iframe scripts',async()=>{
+  let applied;
+  const ui=setup(async(path,options)=>{if(path.endsWith('apply'))applied=JSON.parse(options.body);return {ok:true,status:200,json:async()=>path.endsWith('state')?{versions:[],diffs:[],history:[]}:{id:'result'}};});
+  const item=id=>({id,status:'可应用',before:'旧值',after:'新值',location:'第二章',chapter:'第二章',target_text:'旧值'});
+  let tree=ui.preview({planId:'p',target_sha256:'hash',items:[item('one'),item('two'),{...item('conflict'),status:'冲突'}],unsupported_blocks:[]});
+  const frame=ui.find(tree,n=>n.type==='iframe');
+  assert.equal(frame.props.sandbox,'allow-same-origin');assert.doesNotMatch(frame.props.srcDoc,/<script>/);
+  assert.equal((frame.props.srcDoc.match(/type="checkbox"/g)||[]).length,2);
+  assert.match(frame.props.srcDoc,/原版.docx.*修改版.docx.*目标.docx/);
+  const cards=[{dataset:{kind:'采用B'},style:{}},{dataset:{kind:'采用B'},style:{}}];
+  const inputs=cards.map((card,i)=>({dataset:{id:i?'two':'one'},checked:true,closest:()=>card}));
+  frame.props.ref.current.contentDocument={querySelectorAll(selector){return selector==='input[data-id]'?inputs:selector==='.ch'?cards:[];}};
+  frame.props.onLoad();inputs[1].checked=false;inputs[1].onchange();
+  tree=ui.draw();assert.ok(ui.find(tree,n=>n.type==='strong'&&n.children.join('').includes('已选 1 项')));
+  const button=ui.find(tree,n=>n.type==='button'&&n.children.includes('确认并生成 Word'));
+  await button.props.onClick();assert.deepEqual(applied.adopt,['one']);assert.equal(applied.targetId,'h');
 });

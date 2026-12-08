@@ -69,6 +69,38 @@ def characters(paragraph, styles=None):
     return result
 
 
+def page_cache_view(paragraph):
+    """PAGE display caches may recalculate; field instructions remain protected.
+
+    Mask only the displayed text of an exact PAGE field. Retain run formatting,
+    fixed text, nested-field boundaries and every other field's result.
+    """
+    paragraph = copy.deepcopy(paragraph)
+    for field in paragraph.iter(W+'fldSimple'):
+        if field.get(W+'instr','').strip().upper() == 'PAGE':
+            for node in field.iter(W+'t'):
+                node.text = '{PAGE}'
+    fields = []
+    for node in paragraph.iter():
+        if node.tag == W+'fldChar':
+            kind = node.get(W+'fldCharType')
+            if kind == 'begin':
+                fields.append({'instruction':'', 'result':False})
+            elif kind == 'separate' and fields:
+                fields[-1]['result'] = True
+            elif kind == 'end' and fields:
+                fields.pop()
+        elif node.tag == W+'instrText' and fields and not fields[-1]['result']:
+            fields[-1]['instruction'] += node.text or ''
+        elif node.tag == W+'t' and fields and fields[-1]['result'] and fields[-1]['instruction'].strip().upper() == 'PAGE':
+            node.text = '{PAGE}'
+    return paragraph
+
+
+def story_characters(paragraph, styles=None):
+    return characters(page_cache_view(paragraph), styles)
+
+
 def preserve_target_metadata(target, result, destination=None, row_tables=()):
     """Word compare/reject can regenerate an untouched control's ID.
     Restore only IDs after proving all other control properties identical.
@@ -236,9 +268,9 @@ def verify_result(target, result, selected, source=None):
                         root.remove(node)
             # Compare text, character formatting, paragraph properties and controls.
             def story(root, styles):
-                return ([characters(p, styles) for p in root.iter(W+'p')],
+                return ([story_characters(p, styles) for p in root.iter(W+'p')],
                         [properties(p.find(W+'pPr'), styles) for p in root.iter(W+'p')],
-                        [properties(n, styles) for n in root.iter() if n.tag in protected],
+                        [properties(page_cache_view(n) if n.tag == W+'fldSimple' else n, styles) for n in root.iter() if n.tag in protected],
                         [tuple(sorted(n.attrib.items())) for n in root if n.tag in (W+'footnote',W+'endnote')])
             if story(x, ls) != story(y, rs):
                 raise ValueError('VERIFY_FAILED: 页眉页脚或注释内容变化')
