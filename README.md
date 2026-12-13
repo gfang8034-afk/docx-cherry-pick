@@ -1,5 +1,7 @@
 # docx-cherry-pick
 
+<img src="src/ui/assets/cherry-mascot.png" width="112" alt="抱文件的小樱桃图标">
+
 把选中的修改带到另一份Word，保留目标文件已有的其他内容。本地运行的Word Cherry-pick实验性DSH插件。
 
 **2026-12-08 · 开发版** 已接入 template-update 通用修订流程。预演使用 Word 比较目标与修订源，确认后按组接受所选修订并拒绝其余修订。旧 Diff 需从已存版本重新生成。当前开放可完整核对的文字修改，以及边界唯一的单个普通段落、表格行增删。复杂内容仍会提示不支持或无法定位。见[验证记录](docs/skill-integration.md)和[待办](docs/todo.md)。

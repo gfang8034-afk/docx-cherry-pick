@@ -1,3 +1,4 @@
+import {readFile} from 'node:fs/promises';
 import {randomBytes} from 'node:crypto';
 
 const PREFIX='/word-cherry-pick/';
@@ -14,6 +15,10 @@ export function installRoutes(server,workspace){
       (!req.headers.origin||req.headers.origin==='http://'+authority)&&req.headers['sec-fetch-site']!=='cross-site';
     if(!local)return json(res,403,{error:'Local access denied'});
     const route=new URL(req.url,'http://localhost').pathname.slice(PREFIX.length);
+    if(route==='assets/cherry-mascot.png'&&req.method==='GET'){
+      const bytes=await readFile(new URL('../ui/assets/cherry-mascot.png',import.meta.url));
+      res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});return res.end(bytes);
+    }
     if(route==='bootstrap'&&req.method==='GET'){
       if(req.headers['x-word-bootstrap']!=='1')return json(res,403,{error:'Local access denied'});
       return json(res,200,{base:PREFIX,token});
