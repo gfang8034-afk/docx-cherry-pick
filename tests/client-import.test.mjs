@@ -18,10 +18,10 @@ function setup(fetch,{bootstrapStatus=200}={}){
   const window={__ModuleLoader__:{load(v){module=v.factory(()=>React);}}};
   const runtimeFetch=(path,options)=>path==='/word-cherry-pick/bootstrap'?Promise.resolve({ok:bootstrapStatus===200,status:bootstrapStatus,json:async()=>({base:'/word-cherry-pick/',token:'a'.repeat(64)})}):fetch(path,options);
   vm.runInNewContext(source,{window,fetch:runtimeFetch,Uint8Array,btoa:v=>Buffer.from(v,'binary').toString('base64')});
-  module.apply({slots:{inject(_name,fn){fn();},register(_options,component){Entry=component;}}});
+  module.apply({slots:{inject(_name,fn){fn();},register(options,component){if(options.name==='main')Entry=component;}}});
   function render(component){active=component;index=0;if(!hooks.has(active))hooks.set(active,[]);return component({wide:true,close(){}});}
   function find(node,predicate){if(!node||typeof node!=='object')return; if(predicate(node))return node;for(const child of node.children||[]){const found=find(child,predicate);if(found)return found;}}
-  let tree=render(Entry);find(tree,n=>n.type==='button').props.onClick();tree=render(Entry);
+  const tree=render(Entry);
   const App=find(tree,n=>typeof n.type==='function').type;
   const draw=()=>render(App);
   const input=find(draw(),n=>n.type==='input'&&n.props.type==='file');
@@ -106,4 +106,19 @@ test('preview checkboxes update the selected count and exact apply payload witho
   tree=ui.draw();assert.ok(ui.find(tree,n=>n.type==='strong'&&n.children.join('').includes('已选 1 项')));
   const button=ui.find(tree,n=>n.type==='button'&&n.children.includes('确认并生成 Word'));
   await button.props.onClick();assert.deepEqual(applied.adopt,['one']);assert.equal(applied.targetId,'h');
+});
+
+
+test('native navigation registers a matching main panel and no footer launcher',()=>{
+  let plugin;const entries=[];let selected='unchanged';
+  const react={createElement:(type,props)=>({type,props})};
+  vm.runInNewContext(source,{window:{__ModuleLoader__:{load(value){plugin=value.factory(()=>react);}}}});
+  plugin.apply({layout:{selectPanel:id=>{selected=id;}},slots:{inject(_name,fn){fn();},register(options,component){entries.push({options,component});}}});
+  assert.equal(entries.length,2);
+  const page=entries.find(e=>e.options.name==='main');
+  const navigation=entries.find(e=>e.options.name==='sidebar.panellist');
+  assert.equal(page.options.key,navigation.options.id);
+  assert.equal(navigation.options.label(),'Word Cherry-pick');
+  const element=page.component();assert.equal(element.props.nativePanel,true);
+  element.props.close();assert.equal(selected,null);
 });

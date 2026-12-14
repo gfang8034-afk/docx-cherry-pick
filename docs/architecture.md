@@ -1,5 +1,7 @@
 # 当前插件架构与实现状态
 
+2026-12-14 · 已替换底部入口：注册原生 sidebar.panellist 导航项及 main 主面板，小樱桃为导航图标；工作台在主区域显示，关闭通过 layout.selectPanel(null) 回到会话。接口核验依据本机桌面 0.2.2-rc.5 内置 ui-sidebar/ui-layout/ui-plugin-manager 实现，未修改宿主 DOM 或启动另一个 Harness。桌面实际点击待验收。
+
 2026-12-08 · 已补通用来源→目标的有序位置证据、真实章节/表格路径及预演复选框；执行仍由 Word 修订完成。旧 Diff 请重新生成。实现、验证和限制见 [ADR-0011](decisions/0011-position-evidence-and-selection.md)。当前桌面点击待使用者验收。
 
 2026-12-08 · 首页与导入连接失败已定位为桌面静态首页未执行 Web HTML 注入，现改为主动发现当前 Host 连接。见 [ADR-0010](decisions/0010-desktop-backend-bootstrap.md)。未改动用户主环境，原用户文件待重放。
