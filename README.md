@@ -1,12 +1,43 @@
-# docx-cherry-pick
+<div align="center">
+<img src="src/ui/assets/cherry-mascot.png" width="128" alt="抱文件的小樱桃">
+<h1>Word Cherry-pick</h1>
+<p>挑好修改，带到另一份 Word。</p>
+<p>DSH 插件 · 本机 Microsoft Word · 原文件保留 · 无需模型 Key</p>
+</div>
 
-<img src="src/ui/assets/cherry-mascot.png" width="112" alt="抱文件的小樱桃图标">
+将两版 Word 之间选中的变化，迁移到指定目标 Word，尽量保留目标已有的独立加工。先检查变化预演，再生成并下载新版本。
 
-把选中的修改带到另一份Word，保留目标文件已有的其他内容。本地运行的Word Cherry-pick实验性DSH插件。
+> 当前为实验性开发版，尚未上架插件市场。复杂结构、格式和控件迁移仍有范围限制，无法可靠定位的修改会被阻止。
 
-**2026-12-08 · 开发版** 已接入 template-update 通用修订流程。预演使用 Word 比较目标与修订源，确认后按组接受所选修订并拒绝其余修订。旧 Diff 需从已存版本重新生成。当前开放可完整核对的文字修改，以及边界唯一的单个普通段落、表格行增删。复杂内容仍会提示不支持或无法定位。见[验证记录](docs/skill-integration.md)和[待办](docs/todo.md)。
+## 演示
 
-2026-12-08 更新：预演使用明确的复选框，显示来源/目标文件名、章节及表格位置。新增原版→目标的有序位置映射；旧 Diff 请从已存两版重新生成，再打开新预演。详见 [位置与选择说明](docs/decisions/0011-position-evidence-and-selection.md)。当前不调用模型或读取 DSH 模型 Key。
+演示视频待作者录制。这里将放置真实 DSH 操作视频，不使用虚构的演示链接。
+
+<!-- DEMO_VIDEO: replace this paragraph with the uploaded GitHub video URL once available. -->
+
+录制顺序与脱敏要求见 [Demo 录制说明](docs/demo-recording.md)。
+
+## 怎么使用
+
+1. 导入修改前、修改后两版 Word，生成并保存修改集（Diff）。
+2. 选择修改集，以及要接收修改的目标 Word。
+3. 打开预演：核对章节、来源变化及目标当前内容，勾选需要应用的项目。
+4. 确认生成，验证通过后下载新 Word；目标原文件保留。
+
+Diff 可反复应用到不同目标，不需要每次重新提供三份文件。安装后从 DSH 上方导航的“小樱桃 / Word Cherry-pick”进入，工作台在主内容区打开；最新导航改动尚待实际桌面验收。
+
+## 当前能做什么
+
+| 能力 | 当前范围 |
+| --- | --- |
+| 文字修改 | 完整、唯一且可核对的 Word 修订组 |
+| 位置映射 | 原版到目标的有序段落对齐，显示章节与表格物理位置 |
+| 结构修改 | 边界可确认的单个普通段落、表格行增删 |
+| 目标保护 | 对照独立目标基线检查文字、结构、格式及资源等保护面；不保证全部 OOXML 语义 |
+| 文件管理 | 本机版本快照、Diff、应用计划、结果及历史 |
+| 冲突处理 | 显示原因，保留目标；尚不支持手工富文本合并 |
+
+相同文字、任意重排、段落拆并、复杂控件和跨部件变化不保证自动处理。详见 [当前架构](docs/architecture.md)、[位置验证](docs/decisions/0011-position-evidence-and-selection.md)。
 
 ## 在 DSH 中安装与试用
 
@@ -45,38 +76,19 @@ dsh plugin --profile desktop add github:gfang8034-afk/docx-cherry-pick#main
 
 2026-12-08 使用桌面 App 内置 0.2.2-rc.5 运行时完成隔离安装、实际插件资源加载、Word 处理下载及卸载重装验证。你的主 desktop Profile 未被改动，当前桌面窗口内的点击效果尚未验收。版本声明已包含 0.2.2-rc.5，无需为该版本设置 allow-version。见[使用说明](docs/demo.md)、[安装记录](docs/installation-validation.md)及[当前待办](docs/todo.md)。
 
-## 开发说明
+## 原理与开发
 
-源码分层：`src/plugin`宿主接入、`src/core`应用与迁移逻辑、`src/engine`本机Word桥接、`src/storage`版本/Diff/历史、`src/ui`交互。设计与决策保存在`docs/`，自动检查在`tests/`，可复现入口在`scripts/`。
+核心复用 template-update 的比较修订思路：来源变化 → 目标位置与修订归属 → 用户选择 → Word 接受/拒绝修订 → 独立验证。当前没有调用模型，也未完整移植原 Skill 的全部业务分支。
 
-当前验证环境为Windows、Microsoft Word 16.0、Python 3.12与DSH Web 0.1.0-rc.6。仍需安装本机Word及Python依赖；不是免配置安装包，也尚未发布稳定版本。
+- [架构与时序图](docs/architecture.md)
+- [工程文档入口](docs/README.md) · [架构决策](docs/decisions/README.md)
+- [当前待办](docs/todo.md) · [安装验证](docs/installation-validation.md)
+- [原型使用说明](docs/legacy-prototype.md)（历史工具，非插件主入口）
 
 ```powershell
-python -m pip install -r requirements.txt
 npm.cmd run check
 npm.cmd run test:local
 python -X utf8 -m unittest discover -s tests -p 'test_*.py' -v
 ```
 
-已有上述DSH环境时，运行`node scripts/run-demo.mjs`，访问`http://127.0.0.1:3091/`。DSH CLI不在默认位置时，用环境变量`DSH_CLI`指定其`lib/bin.js`；Python可用`WORD_PYTHON`指定。安装兼容与完整启动步骤见[运行说明](docs/demo.md)。
-
-旧文字引擎的24项矩阵仅供历史对照，见[支持矩阵](docs/support-matrix.md)。当前 Skill 执行链以 [P1 验证记录](docs/p1-correctness.md)为准。`node scripts/run-support-matrix.mjs`可在已配置Word环境复现。任务数据写入被Git忽略的`tmp/`，不随源码上传；`examples/`仅含从零生成的虚构资料。生成测试资料另需`python-docx`。
-
-本地DSH Web插件已接通真实Word：导入、保存Diff、预演选择、执行验证与DOCX下载可运行；plugin/core/engine/shared/storage分层已落实，完整支持与发布打包仍未完成。运行方法见[插件说明](docs/demo.md)，实现矩阵和依赖图见[当前架构](docs/architecture.md)，决策及状态见[工程上下文索引](docs/README.md)。
-
-以下保留原Python桌面原型的运行说明；插件运行已不再依赖该GUI模块。
-
-在 Windows 上运行 `python word_patch.py`。需要 Python 3、Tkinter、`lxml` 和 `pywin32`，原生比较还需要桌面版 Microsoft Word。可用 `python -m pip install lxml pywin32` 安装 Python 依赖。
-
-在窗口选择功能、输入文件和输出目录。每次运行创建独立结果目录，并自动打开 HTML 报告。
-
-| 功能 | 输入 | 结果 |
-| --- | --- | --- |
-| 版本比较 | 基准和目标 DOCX | Word 原生修订稿、文字对照。结构一致时额外生成补丁 JSON |
-| 套用补丁 | 基准 DOCX 和补丁 JSON | 新 DOCX、未套用清单及报告 |
-| 三方合并 | 共同基准、当前版本和外部版本 | 新 DOCX、冲突和未套用清单及报告 |
-| 结果校验 | 结果和预期 DOCX | 正文文字及段落、表格结构的差异报告和 JSON |
-
-原生修订稿使用 Word CompareDocuments。HTML 比较独立提取正文文字，包括表格里的段落和跨 run 的文字。补丁锁定基准 SHA-256，按段落位置和原文双重校验。等长写入保留文字的 run 分布，非等长写入可能改变行内格式。合并以当前版本为底稿，双方修改同段且结果不同时保留当前版本并列出冲突。
-
-此版按结构一致的段落位置处理纯文本替换。段落或表格增删、跨基准重放、前端冲突裁决、提交分支和补丁台账暂未实现。校验范围为 DOCX 主正文，字体、颜色、页眉页脚等需另行核查。带域、修订、超链接等复杂内容的目标段落会列入未套用清单。
+真实 Word 验证还需本机依赖。虚构用例在 examples/，运行产物仅写入被忽略的 tmp/。当前尚未完成干净机器免配置安装、稳定版本发布与市场收录。
