@@ -187,6 +187,7 @@ window.__ModuleLoader__.load({
 
     function NavigationIcon({size=20}){return h('img',{src:'/word-cherry-pick/assets/cherry-mascot.png',alt:'',width:size,height:size,style:{objectFit:'contain'}});}
     return {inject:['slots','layout'],apply(ctx){
+      if(typeof ctx?.slots?.inject!=='function'||typeof ctx?.slots?.register!=='function'||typeof ctx?.layout?.selectPanel!=='function')throw Error('HOST_API_UNSUPPORTED: 当前 DSH 缺少导航或主面板接口，请更新插件并提供 DSH 版本。');
       const panelId='word-cherry-pick';
       function Page(){return h(App,{nativePanel:true,close:()=>ctx.layout.selectPanel(null)});}
       ctx.slots.inject('main',()=>ctx.slots.register({name:'main',key:panelId},Page));

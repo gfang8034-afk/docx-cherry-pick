@@ -95,4 +95,8 @@ python -X utf8 -m unittest discover -s tests -p 'test_*.py' -v
 
 ### 从旧 demo 包迁移
 
-先执行 `dsh plugin --profile desktop remove dsh-word-cherry-pick-demo`，再按上面的 Git 安装命令安装新包。不要同时保留新旧包。数据目录保持为当前 Profile/data/docx-cherry-pick，改名不迁移或删除文档。当前只明确列入核验的预发布版本，未承诺任意未来 DSH 都兼容。
+先执行 `dsh plugin --profile desktop remove dsh-word-cherry-pick-demo`，再按上面的 Git 安装命令安装新包。不要同时保留新旧包。数据目录保持为当前 Profile/data/docx-cherry-pick，改名不迁移或删除文档。当前允许后续 DSH 版本尝试加载，缺少关键接口时明确报错；未实测不等于已保证兼容。
+
+### DSH 升级策略
+
+0.2.1 起不再按精确版本白名单阻止加载，允许后续稳定版和预发布版尝试运行。实测基线为 0.2.2-rc.5、0.3.0-rc.2；未来版本仍待回归。启动时检查必要宿主接口，无法确定数据目录时停止；文件或 Python/Word 错误保持各自诊断，不统一标记为版本不兼容。宿主加载协议本身的变化可能发生在插件检查之前，无法保证始终提供自定义提示。

@@ -11,3 +11,11 @@ test('data belongs to the active Profile and separates profiles',()=>{
   assert.throws(()=>dataDirectory('https://example.test/',''),/DATA_DIRECTORY/);
   assert.equal(dataDirectory(undefined,'tmp/explicit-data'),resolve('tmp/explicit-data'));
 });
+
+
+test('host incompatibility is diagnosed before storage access',async()=>{
+  const {checkHost}=await import('../src/plugin/compatibility.mjs');
+  assert.throws(()=>checkHost({}),/HOST_API_UNSUPPORTED.*webServer.register/);
+  assert.doesNotThrow(()=>checkHost({effect(){},webServer:{register(){},port:12345}}));
+  assert.throws(()=>checkHost({effect(){},webServer:{register(){},port:0}}),/webServer.port/);
+});

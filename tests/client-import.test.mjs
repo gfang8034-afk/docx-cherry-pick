@@ -18,7 +18,7 @@ function setup(fetch,{bootstrapStatus=200}={}){
   const window={__ModuleLoader__:{load(v){module=v.factory(()=>React);}}};
   const runtimeFetch=(path,options)=>path==='/word-cherry-pick/bootstrap'?Promise.resolve({ok:bootstrapStatus===200,status:bootstrapStatus,json:async()=>({base:'/word-cherry-pick/',token:'a'.repeat(64)})}):fetch(path,options);
   vm.runInNewContext(source,{window,fetch:runtimeFetch,Uint8Array,btoa:v=>Buffer.from(v,'binary').toString('base64')});
-  module.apply({slots:{inject(_name,fn){fn();},register(options,component){if(options.name==='main')Entry=component;}}});
+  module.apply({layout:{selectPanel(){}},slots:{inject(_name,fn){fn();},register(options,component){if(options.name==='main')Entry=component;}}});
   function render(component){active=component;index=0;if(!hooks.has(active))hooks.set(active,[]);return component({wide:true,close(){}});}
   function find(node,predicate){if(!node||typeof node!=='object')return; if(predicate(node))return node;for(const child of node.children||[]){const found=find(child,predicate);if(found)return found;}}
   const tree=render(Entry);

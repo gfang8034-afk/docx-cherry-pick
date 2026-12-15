@@ -1,5 +1,7 @@
 # 当前架构
 
+2026-12-15 · 用户认可前向尝试策略，取代此前精确版本白名单：0.2.1 移除 engines.dsh 限制（不声明 DSH peer 范围），允许后续预发布版本加载；以运行时能力检查阻止缺少必要接口的执行。实测版本不等于全部未来版本兼容。导航/布局、路由及端口缺失报 HOST_API_UNSUPPORTED；无法确定数据目录仍报 DATA_DIRECTORY，业务错误不归咎版本。旧 tapIndex 改为可选，主连接继续使用 bootstrap。宿主加载协议若改变导致代码根本无法加载，仍只能由 DSH 报错。
+
 2026-12-15 · 包更名 dsh-word-cherry-pick，版本 0.2.0；删除 demo 名称并导出 ./icon 供新版插件列表读取。数据仍使用原 Profile/data/docx-cherry-pick。兼容声明保留原版本并增加已核对接口的 0.3.0-rc.2，不使用无限未来版本范围；本轮隔离安装验证结果见 compatibility-030.md。
 
 更新：2026-12-14。本文描述当前执行链；已取代的方案见 [历史快照](architecture-history.md)和 [ADR](decisions/README.md)。源码已接入原生导航，最新桌面点击尚待验收；不能把自动测试等同于安装后验收。
