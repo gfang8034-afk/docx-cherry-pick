@@ -30,7 +30,7 @@ async function freePort(){const server=createServer();await new Promise(r=>serve
 let host;
 async function start(extra={},expectPlugin=true){
   const port=await freePort(),origin='http://127.0.0.1:'+port;
-  host=spawn(process.execPath,[cli,'--profile','web','--port',String(port),...(evidence.dshVersion.startsWith('0.2.')?['--no-open']:[])],{cwd:root,env:{...env,...extra},windowsHide:true,stdio:['ignore','pipe','pipe']});
+  host=spawn(process.execPath,[cli,'--profile','web','--port',String(port),...(!evidence.dshVersion.startsWith('0.1.')?['--no-open']:[])],{cwd:root,env:{...env,...extra},windowsHide:true,stdio:['ignore','pipe','pipe']});
   let logs='';host.stdout.on('data',c=>logs+=c);host.stderr.on('data',c=>logs+=c);
   host.finished=new Promise(resolve=>host.once('close',resolve));
   host.logs=()=>logs;

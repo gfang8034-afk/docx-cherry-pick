@@ -5,7 +5,7 @@ import {installRoutes} from './routes.mjs';
 import {seedExamples} from './seed-example.mjs';
 import {dataDirectory} from './data-directory.mjs';
 
-export const name = 'word-cherry-pick-demo';
+export const name = 'word-cherry-pick';
 export const inject = ['webServer','loader'];
 export async function apply(ctx){
   const repository=new Workspace(dataDirectory(ctx.loader.ctx.baseUrl));

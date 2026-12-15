@@ -1,5 +1,5 @@
 window.__ModuleLoader__.load({
-  id: 'dsh-word-cherry-pick-demo',
+  id: 'dsh-word-cherry-pick',
   factory(require) {
     const React = require('react');
     const h = React.createElement;

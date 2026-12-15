@@ -1,5 +1,7 @@
 # 产品定义
 
+2026-12-15 · 包更名 dsh-word-cherry-pick，版本 0.2.0；删除 demo 名称并导出 ./icon 供新版插件列表读取。数据仍使用原 Profile/data/docx-cherry-pick。兼容声明保留原版本并增加已核对接口的 0.3.0-rc.2，不使用无限未来版本范围；本轮隔离安装验证结果见 compatibility-030.md。
+
 2026-12-14 · 已替换底部入口：注册原生 sidebar.panellist 导航项及 main 主面板，小樱桃为导航图标；工作台在主区域显示，关闭通过 layout.selectPanel(null) 回到会话。接口核验依据本机桌面 0.2.2-rc.5 内置 ui-sidebar/ui-layout/ui-plugin-manager 实现，未修改宿主 DOM 或启动另一个 Harness。桌面实际点击待验收。
 
 2026-12-13 · 已采用用户认可的抱文件小樱桃，PNG 随插件本地分发，入口及工作台共用。底部入口改为图标+文字的轻量样式，不依赖打开工作台后才加载的 CSS。上方原生导航入口仍待版本接口核验与实施，未宣称已迁移；桌面视觉待用户验收。

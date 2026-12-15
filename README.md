@@ -41,7 +41,7 @@ Diff 可反复应用到不同目标，不需要每次重新提供三份文件。
 
 ## 在 DSH 中安装与试用
 
-插件作为 DSH Bundle 安装进你正在使用的桌面 DSH。当前针对 Windows、桌面 DSH 0.2.2-rc.5 适配；0.1.0-rc.6 是历史开发环境。插件尚未进入市场索引，可以通过 DSH 从 GitHub 安装。
+插件作为 DSH Bundle 安装进你正在使用的桌面 DSH。当前针对 Windows、桌面 DSH 0.2.2-rc.5 与 0.3.0-rc.2 适配；0.1.0-rc.6 是历史开发环境。插件尚未进入市场索引，可以通过 DSH 从 GitHub 安装。
 
 在 PowerShell 或终端执行以下命令，把插件追加到当前桌面端的 desktop Profile。请使用桌面 App 自带的 DSH CLI，确保管理的是同一安装和同一个 DSH_HOME。
 
@@ -68,7 +68,7 @@ python -m pip install lxml pywin32
 更新和移除都操作同一个 desktop Profile。以下更新命令只调整该插件包及其 Bundle 条目，文档、模型和界面配置不应被重置。不要为此新建或启动另一套 Harness。
 
 ```powershell
-dsh plugin --profile desktop remove dsh-word-cherry-pick-demo
+dsh plugin --profile desktop remove dsh-word-cherry-pick
 dsh plugin --profile desktop add github:gfang8034-afk/docx-cherry-pick#main
 ```
 
@@ -92,3 +92,7 @@ python -X utf8 -m unittest discover -s tests -p 'test_*.py' -v
 ```
 
 真实 Word 验证还需本机依赖。虚构用例在 examples/，运行产物仅写入被忽略的 tmp/。当前尚未完成干净机器免配置安装、稳定版本发布与市场收录。
+
+### 从旧 demo 包迁移
+
+先执行 `dsh plugin --profile desktop remove dsh-word-cherry-pick-demo`，再按上面的 Git 安装命令安装新包。不要同时保留新旧包。数据目录保持为当前 Profile/data/docx-cherry-pick，改名不迁移或删除文档。当前只明确列入核验的预发布版本，未承诺任意未来 DSH 都兼容。

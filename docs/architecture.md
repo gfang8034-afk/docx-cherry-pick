@@ -1,5 +1,7 @@
 # 当前架构
 
+2026-12-15 · 包更名 dsh-word-cherry-pick，版本 0.2.0；删除 demo 名称并导出 ./icon 供新版插件列表读取。数据仍使用原 Profile/data/docx-cherry-pick。兼容声明保留原版本并增加已核对接口的 0.3.0-rc.2，不使用无限未来版本范围；本轮隔离安装验证结果见 compatibility-030.md。
+
 更新：2026-12-14。本文描述当前执行链；已取代的方案见 [历史快照](architecture-history.md)和 [ADR](decisions/README.md)。源码已接入原生导航，最新桌面点击尚待验收；不能把自动测试等同于安装后验收。
 
 ## 运行边界
